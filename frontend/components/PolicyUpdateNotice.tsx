@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 
-const POLL_INTERVAL_MS = 30_000;
+const POLL_INTERVAL_MS = 5 * 60_000;
 
 export function PolicyUpdateNotice() {
   const { user } = useAuth();

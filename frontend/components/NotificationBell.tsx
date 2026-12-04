@@ -17,7 +17,7 @@ interface NotificationItem {
   createdAt: string;
 }
 
-const POLL_INTERVAL_MS = 15000;
+const POLL_INTERVAL_MS = 60_000;
 
 function formatTimestamp(iso: string): string {
   const date = new Date(iso);
@@ -67,24 +67,24 @@ export default function NotificationBell() {
         setShowingCached(true);
         return;
       }
-      const [listRes, countRes] = await Promise.all([
-        api.getNotifications({ limit: "20" }),
-        api.getUnreadCount(),
-      ]);
+      const listRes = await api.getNotifications({ limit: "20" });
       if (listRes.success && listRes.data) {
-        const payload = listRes.data as any;
+        const payload = listRes.data as {
+          notifications?: NotificationItem[];
+          unreadCount?: number;
+        };
         const nextNotifications = payload.notifications || [];
         setNotifications(nextNotifications);
-        await offlineDb.notifications.bulkPut(nextNotifications.map((notification: any) => ({
+        await offlineDb.notifications.bulkPut(nextNotifications.map((notification) => ({
           ...notification,
           userId: user.id,
         })));
+        if (typeof payload.unreadCount === "number") {
+          setUnreadCount(payload.unreadCount);
+        }
         setShowingCached(false);
       } else if (listRes.networkError && recentCached.length) {
         setShowingCached(true);
-      }
-      if (countRes.success && countRes.data) {
-        setUnreadCount((countRes.data as any).unreadCount ?? 0);
       }
     } catch {
       // Silent — don't break the UI if polling fails
@@ -93,9 +93,21 @@ export default function NotificationBell() {
 
   // Initial load + polling
   useEffect(() => {
-    loadNotifications();
-    const interval = setInterval(loadNotifications, POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
+    const initialLoad = window.setTimeout(() => {
+      if (document.visibilityState === "visible") void loadNotifications();
+    }, 0);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadNotifications();
+    }, POLL_INTERVAL_MS);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") void loadNotifications();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [loadNotifications]);
 
   // Close dropdown on outside click

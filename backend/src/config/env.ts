@@ -79,7 +79,7 @@ const envSchema = z.object({
   VAPID_SUBJECT: vapidSubjectSchema,
   FRONTEND_URL: frontendOriginSchema,
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(15 * 60 * 1000),
-  RATE_LIMIT_MAX: z.coerce.number().default(100),
+  RATE_LIMIT_MAX: z.coerce.number().default(300),
   RATE_LIMIT_ENABLED: z
     .string()
     .optional()

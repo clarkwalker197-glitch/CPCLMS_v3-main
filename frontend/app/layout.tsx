@@ -8,6 +8,7 @@ import { OfflineBorrowRequestSync } from "@/components/OfflineBorrowRequestSync"
 import { PolicyUpdateNotice } from "@/components/PolicyUpdateNotice";
 import { ConfirmDialogProvider } from "@/components/ui/ConfirmModal";
 import SiteFooter from "@/components/SiteFooter";
+import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -87,6 +88,7 @@ export default function RootLayout({
         >
           <ConfirmDialogProvider>
             <AuthProvider>
+              <KeyboardShortcuts />
               <SWSelfHeal />
               <OfflineBorrowRequestSync />
               <PolicyUpdateNotice />

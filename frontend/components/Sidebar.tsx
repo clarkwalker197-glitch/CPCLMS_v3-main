@@ -97,7 +97,7 @@ export default function Sidebar({ showCopyright = true }: { showCopyright?: bool
     let active = true;
     let interval: number | undefined;
     const refreshUnreadCount = async () => {
-      if (!user) return;
+      if (!user || document.visibilityState !== "visible") return;
       try {
         const response = await api.getUnreadCount();
         if (active && response.success) {
@@ -117,7 +117,7 @@ export default function Sidebar({ showCopyright = true }: { showCopyright?: bool
       }
       if (media.matches) {
         void refreshUnreadCount();
-        interval = window.setInterval(refreshUnreadCount, 30000);
+        interval = window.setInterval(refreshUnreadCount, 60000);
       }
     };
     syncPolling();

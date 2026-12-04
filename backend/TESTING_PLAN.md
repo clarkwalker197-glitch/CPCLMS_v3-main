@@ -1029,7 +1029,7 @@ All API errors follow this format:
 ## Rate Limiting
 
 - **Auth endpoints** (`/api/auth/login`, `/api/auth/register`, `/api/auth/refresh`): Stricter rate limit (authLimiter)
-- **All other API routes**: 100 requests per 15-minute window (configurable via `RATE_LIMIT_MAX` env var)
+- **All other API routes**: 300 requests per 15-minute window per authenticated user, or per IP for anonymous requests (configurable via `RATE_LIMIT_MAX` env var)
 
 If rate-limited, you'll get:
 ```json

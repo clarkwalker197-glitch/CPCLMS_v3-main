@@ -2,17 +2,18 @@
 // Rate Limiting Middleware
 // ============================================================
 
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { env } from '../config/env';
+import { createApiRateLimitKeyGenerator } from './rateLimitKey';
 
 /**
  * General API rate limiter
- * Limits requests per IP within a time window.
+ * Limits requests per authenticated user, or per IP for anonymous requests.
  *
  * In development, rate limiting is effectively disabled (very high
  * limits) to avoid blocking the frontend's token-refresh flow and
  * hot-reloads. In production, it uses RATE_LIMIT_WINDOW_MS and
- * RATE_LIMIT_MAX from the environment (defaults: 15 min / 100 req).
+ * RATE_LIMIT_MAX from the environment (defaults: 15 min / 300 req).
  */
 // If rate limiting is disabled, use a huge max so it never trips.
 const DISABLED_MAX = 1000000;
@@ -22,6 +23,7 @@ export const apiLimiter = rateLimit({
   max: env.RATE_LIMIT_ENABLED
     ? env.RATE_LIMIT_MAX
     : DISABLED_MAX,
+  keyGenerator: createApiRateLimitKeyGenerator(env.JWT_SECRET),
   skip: (req) => req.method === 'OPTIONS',
   standardHeaders: true,
   legacyHeaders: false,

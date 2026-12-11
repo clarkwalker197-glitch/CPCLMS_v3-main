@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
@@ -12,6 +12,27 @@ const features = [
   { title: "Real-Time Dashboard & Analytics", description: "See circulation activity, trends, overdue items, and key library metrics.", icon: BarChart3 },
   { title: "E-Books and Physical Books", description: "Manage the complete collection across digital and physical formats.", icon: BookOpen },
 ];
+
+function StaffAvatar({ name, initials, src, size }: { name: string; initials: string; src?: string; size: string }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  return (
+    <div className={`${size} relative mx-auto mb-6 shrink-0 overflow-hidden rounded-full bg-blue-500/10 ring-1 ring-blue-400/30`}>
+      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-xl font-semibold text-blue-200">
+        {initials}
+      </span>
+      {src && !imageFailed && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt={name}
+          className="absolute inset-0 h-full w-full rounded-full object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
 
 export default function Home() {
   const { isAuthenticated, loading } = useAuth();
@@ -92,61 +113,43 @@ export default function Home() {
           })}
         </div>
 
-        {/* Developers Section */}
+        {/* Library staff organization */}
         <section className="mt-20 sm:mt-24">
           <div className="text-center mb-10">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">
-              The Team
+              Library Staff
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-white">
-              Developers behind this system
+              Meet the library team
             </h2>
             <p className="mt-3 max-w-xl mx-auto text-sm text-zinc-500">
-              Built with care by the developers of Cordova Public College Library System.
+              Cordova Public College Library — led by the School Librarian and supported by Assistant Librarians.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-            {/* Example Developer Cards - replace with real names */}
-            <div className="min-h-[260px] rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center flex flex-col items-center justify-center hover:border-blue-500/40 transition-colors">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/sekey2.png"
-                alt="Clark Kent Periño"
-                className="w-24 h-24 rounded-full object-cover mx-auto mb-6 ring-1 ring-blue-500/20"
-              />
-              <h3 className="text-lg font-semibold text-white">Clark Kent Periño</h3>
-              <p className="text-base text-zinc-500 mt-2">Full-stack Developer / Project Manager</p>
-            </div>
+          <div className="mx-auto max-w-5xl">
+            <article className="mx-auto flex min-h-[280px] max-w-md flex-col items-center justify-center rounded-2xl border border-blue-500/30 bg-zinc-900/80 p-8 text-center shadow-lg shadow-blue-950/20">
+              <StaffAvatar name="Rachel Delos Reyes" initials="RR" src="/rachel.png" size="h-36 w-36" />
+              <h3 className="text-lg font-semibold text-white">Rachel Delos Reyes</h3>
+              <p className="mt-2 text-base text-zinc-400">School Librarian</p>
+            </article>
 
-            <div className="min-h-[260px] rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center flex flex-col items-center justify-center hover:border-blue-500/40 transition-colors">
-              <img
-                src="/desii.png"
-                alt="Desi Marie Birondo"
-                className="w-24 h-24 rounded-full object-cover mx-auto mb-6 ring-1 ring-blue-500/20"
-              />
-              <h3 className="text-lg font-semibold text-white">Desi Marie Birondo</h3>
-              <p className="text-base text-zinc-500 mt-2">Documentation Specialist</p>
-            </div>
-
-            <div className="min-h-[260px] rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center flex flex-col items-center justify-center hover:border-blue-500/40 transition-colors">
-              <img
-                src="/AJC.png"
-                alt="Apple Jean Cabardo"
-                className="w-24 h-24 rounded-full object-cover mx-auto mb-6 ring-1 ring-blue-500/20"
-              />
-              <h3 className="text-lg font-semibold text-white">Apple Jean Cabardo</h3>
-              <p className="text-base text-zinc-500 mt-2">Documentation Specialist</p>
-            </div>
-
-            <div className="min-h-[260px] rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center flex flex-col items-center justify-center hover:border-blue-500/40 transition-colors">
-              <img
-                src="/MP.png"
-                alt="Melecio Paes"
-                className="w-24 h-24 rounded-full object-cover mx-auto mb-6 ring-1 ring-blue-500/20"
-              />
-              <h3 className="text-lg font-semibold text-white">Melecio Paes III</h3>
-              <p className="text-base text-zinc-500 mt-2">Frontend Developer</p>
+            <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <article className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center transition-colors hover:border-blue-500/40">
+                <StaffAvatar name="Clark Kent Periño" initials="CP" src="/sekey2.png" size="h-24 w-24" />
+                <h3 className="text-lg font-semibold text-white">Clark Kent Periño</h3>
+                <p className="mt-2 text-base text-zinc-500">Assistant Librarian</p>
+              </article>
+              <article className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center transition-colors hover:border-blue-500/40">
+                <StaffAvatar name="Desi Marie Birondo" initials="DB" src="/desii.png" size="h-24 w-24" />
+                <h3 className="text-lg font-semibold text-white">Desi Marie Birondo</h3>
+                <p className="mt-2 text-base text-zinc-500">Assistant Librarian</p>
+              </article>
+              <article className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center transition-colors hover:border-blue-500/40 sm:col-span-2 lg:col-span-1">
+                <StaffAvatar name="Angela Vada Cañas" initials="AC" src="/angela.png" size="h-24 w-24" />
+                <h3 className="text-lg font-semibold text-white">Angela Vada Cañas</h3>
+                <p className="mt-2 text-base text-zinc-500">Assistant Librarian</p>
+              </article>
             </div>
           </div>
         </section>

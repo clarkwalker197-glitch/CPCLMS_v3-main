@@ -13,11 +13,11 @@ const features = [
   { title: "E-Books and Physical Books", description: "Manage the complete collection across digital and physical formats.", icon: BookOpen },
 ];
 
-function StaffAvatar({ name, initials, src, size }: { name: string; initials: string; src?: string; size: string }) {
+function StaffAvatar({ name, initials, src, size, zoomOut = false }: { name: string; initials: string; src?: string; size: string; zoomOut?: boolean }) {
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <div className={`${size} relative mx-auto mb-6 shrink-0 overflow-hidden rounded-full bg-blue-500/10 ring-1 ring-blue-400/30`}>
+    <div className={`${size} relative mx-auto mb-3 shrink-0 overflow-hidden rounded-full bg-blue-500/10 ring-1 ring-blue-400/30`}>
       <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-xl font-semibold text-blue-200">
         {initials}
       </span>
@@ -26,7 +26,7 @@ function StaffAvatar({ name, initials, src, size }: { name: string; initials: st
         <img
           src={src}
           alt={name}
-          className="absolute inset-0 h-full w-full rounded-full object-cover"
+          className={`absolute inset-0 h-full w-full rounded-full object-cover ${zoomOut ? "scale-[0.9]" : ""}`}
           onError={() => setImageFailed(true)}
         />
       )}
@@ -128,27 +128,27 @@ export default function Home() {
           </div>
 
           <div className="mx-auto max-w-5xl">
-            <article className="mx-auto flex min-h-[280px] max-w-md flex-col items-center justify-center rounded-2xl border border-blue-500/30 bg-zinc-900/80 p-8 text-center shadow-lg shadow-blue-950/20">
-              <StaffAvatar name="Rachel Delos Reyes" initials="RR" src="/rachel.png" size="h-36 w-36" />
-              <h3 className="text-lg font-semibold text-white">Rachel Delos Reyes</h3>
-              <p className="mt-2 text-base text-zinc-400">School Librarian</p>
+            <article className="relative mx-auto max-w-xs flex flex-col items-center rounded-2xl border border-blue-500/25 bg-zinc-900/70 px-5 pt-5 pb-6 text-center shadow-lg shadow-blue-950/10 md:after:absolute md:after:left-1/2 md:after:top-[calc(100%-1.5rem)] md:after:h-6 md:after:-translate-x-1/2 md:after:border-l md:after:border-blue-400/30">
+              <StaffAvatar name="Rachel Delos Reyes" initials="RR" src="/rachel.png" size="h-36 w-36" zoomOut />
+              <h3 className="rounded-full border border-blue-400/25 bg-blue-500/15 px-6 py-2 text-base font-semibold text-white">Rachel Delos Reyes</h3>
+              <p className="mt-2 text-sm text-zinc-400">School Librarian</p>
             </article>
 
-            <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <article className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center transition-colors hover:border-blue-500/40">
+            <div className="relative grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6 md:pt-6 md:before:absolute md:before:left-[16.666%] md:before:right-[16.666%] md:before:top-0 md:before:border-t md:before:border-blue-400/30">
+              <article className="relative flex w-full flex-col items-center rounded-2xl border border-zinc-800/80 bg-zinc-900/50 px-4 py-4 text-center transition-colors hover:border-blue-500/30 md:before:absolute md:before:bottom-full md:before:left-1/2 md:before:h-6 md:before:-translate-x-1/2 md:before:border-l md:before:border-blue-400/30">
                 <StaffAvatar name="Clark Kent Periño" initials="CP" src="/sekey2.png" size="h-24 w-24" />
-                <h3 className="text-lg font-semibold text-white">Clark Kent Periño</h3>
-                <p className="mt-2 text-base text-zinc-500">Assistant Librarian</p>
+                <h3 className="rounded-full border border-blue-400/20 bg-blue-500/10 px-5 py-2 text-sm font-semibold text-white">Clark Kent Periño</h3>
+                <p className="mt-2 text-sm text-zinc-500">Assistant Librarian</p>
               </article>
-              <article className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center transition-colors hover:border-blue-500/40">
+              <article className="relative flex w-full flex-col items-center rounded-2xl border border-zinc-800/80 bg-zinc-900/50 px-4 py-4 text-center transition-colors hover:border-blue-500/30 md:before:absolute md:before:bottom-full md:before:left-1/2 md:before:h-6 md:before:-translate-x-1/2 md:before:border-l md:before:border-blue-400/30">
                 <StaffAvatar name="Desi Marie Birondo" initials="DB" src="/desii.png" size="h-24 w-24" />
-                <h3 className="text-lg font-semibold text-white">Desi Marie Birondo</h3>
-                <p className="mt-2 text-base text-zinc-500">Assistant Librarian</p>
+                <h3 className="rounded-full border border-blue-400/20 bg-blue-500/10 px-5 py-2 text-sm font-semibold text-white">Desi Marie Birondo</h3>
+                <p className="mt-2 text-sm text-zinc-500">Assistant Librarian</p>
               </article>
-              <article className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/70 p-8 text-center transition-colors hover:border-blue-500/40 sm:col-span-2 lg:col-span-1">
+              <article className="relative flex w-full flex-col items-center rounded-2xl border border-zinc-800/80 bg-zinc-900/50 px-4 py-4 text-center transition-colors hover:border-blue-500/30 md:before:absolute md:before:bottom-full md:before:left-1/2 md:before:h-6 md:before:-translate-x-1/2 md:before:border-l md:before:border-blue-400/30">
                 <StaffAvatar name="Angela Vada Cañas" initials="AC" src="/angela.png" size="h-24 w-24" />
-                <h3 className="text-lg font-semibold text-white">Angela Vada Cañas</h3>
-                <p className="mt-2 text-base text-zinc-500">Assistant Librarian</p>
+                <h3 className="rounded-full border border-blue-400/20 bg-blue-500/10 px-5 py-2 text-sm font-semibold text-white">Angela Vada Cañas</h3>
+                <p className="mt-2 text-sm text-zinc-500">Assistant Librarian</p>
               </article>
             </div>
           </div>

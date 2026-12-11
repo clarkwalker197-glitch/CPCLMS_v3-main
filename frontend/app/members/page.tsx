@@ -13,6 +13,7 @@ import { BookFormSidePanel } from "@/components/BookFormSidePanel";
 import { SuccessNotice } from "@/components/SuccessNotice";
 import { useLocalDrafts } from "@/components/LocalDraftControls";
 import { useTimedMessage } from "@/lib/useTimedMessage";
+import { useToast } from "@/components/ToastProvider";
 import { SortHeader, SortSelect, nextSortOrder, type SortOption } from "@/components/SortControls";
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
@@ -72,6 +73,7 @@ const emptyAddMemberForm: AddMemberFormState = {
 
 export default function MembersPage() {
   const { user } = useAuth();
+  const { notify } = useToast();
   const [members, setMembers] = useState<any[]>([]);
   const [pendingRegistrations, setPendingRegistrations] = useState<any[]>([]);
   const [pendingRegistrationError, setPendingRegistrationError] = useState("");
@@ -99,6 +101,16 @@ export default function MembersPage() {
   const [memberProfile, setMemberProfile] = useState<any>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
+
+  useEffect(() => {
+    if (successMsg) notify(successMsg, "success");
+  }, [successMsg, notify]);
+
+  useEffect(() => {
+    if (error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("moving too fast")) {
+      notify("Too many requests, try again in a moment.", "error");
+    }
+  }, [error, notify]);
 
   const debouncedSearch = useDebounce(search, 300);
   const debouncedStatus = useDebounce(statusFilter, 300);
@@ -227,12 +239,18 @@ export default function MembersPage() {
         setSuccessMsg("Member deleted successfully");
         loadData();
       } else if (res.rateLimited) {
-        setDeleteError("You're moving too fast. Please wait a moment and try again.");
+        const message = "Too many requests, try again in a moment.";
+        setDeleteError(message);
+        notify(message, "error");
       } else {
-        setDeleteError(res.error || "Failed to delete member");
+        const message = res.error || "Failed to delete member";
+        setDeleteError(message);
+        notify(message, "error");
       }
     } catch {
-      setDeleteError("Failed to delete member");
+      const message = "Failed to delete member";
+      setDeleteError(message);
+      notify(message, "error");
     } finally {
       setDeletingId(null);
     }
@@ -248,6 +266,7 @@ export default function MembersPage() {
         : await api.rejectStudentRegistration(id);
       if (!response.success) {
         setPendingRegistrationError(response.error || `Failed to ${action} registration`);
+        notify(response.error || `Failed to ${action} registration`, "error");
         return;
       }
 
@@ -259,7 +278,9 @@ export default function MembersPage() {
         setSuccessMsg("Student registration rejected and removed");
       }
     } catch {
-      setPendingRegistrationError(`Failed to ${action} registration. Please try again.`);
+      const message = `Failed to ${action} registration. Please try again.`;
+      setPendingRegistrationError(message);
+      notify(message, "error");
     } finally {
       setPendingActionId(null);
     }
@@ -385,12 +406,18 @@ export default function MembersPage() {
         resetAddMemberForm();
         await loadData();
       } else if (res.rateLimited) {
-        setMemberFormError("You're moving too fast. Please wait a moment and try again.");
+        const message = "Too many requests, try again in a moment.";
+        setMemberFormError(message);
+        notify(message, "error");
       } else {
-        setMemberFormError(res.error || "Failed to create member.");
+        const message = res.error || "Failed to create member.";
+        setMemberFormError(message);
+        notify(message, "error");
       }
     } catch {
-      setMemberFormError("Failed to create member. Please try again.");
+      const message = "Failed to create member. Please try again.";
+      setMemberFormError(message);
+      notify(message, "error");
     } finally {
       setSubmittingMember(false);
     }
@@ -607,11 +634,18 @@ export default function MembersPage() {
 
           {/* Loading */}
           {loading && (
-            <div className="hidden md:block rounded-2xl border border-zinc-800 bg-zinc-900/70 overflow-hidden">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-16 bg-zinc-900 animate-pulse border-b border-zinc-800/40" />
-              ))}
-            </div>
+            <>
+              <div className="hidden md:block rounded-2xl border border-zinc-800 bg-zinc-900/70 overflow-hidden">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="h-16 bg-zinc-900 animate-pulse border-b border-zinc-800/40" />
+                ))}
+              </div>
+              <div className="space-y-3 md:hidden" aria-label="Loading members">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-24 rounded-2xl border border-zinc-800 bg-zinc-900/70 animate-pulse" />
+                ))}
+              </div>
+            </>
           )}
 
           {/* Empty state */}

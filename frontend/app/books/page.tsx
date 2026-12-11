@@ -26,6 +26,7 @@ import { SortHeader, SortSelect, nextSortOrder, type SortOption } from "@/compon
 import { BOOK_MAIN_CATEGORIES, categoryDisplayName, categoryIdForDewey, normalizeMainCategoryCode, subcategoriesForMain } from "@/lib/categories";
 import { getPageWindow } from "@/lib/pagination";
 import { useTimedMessage } from "@/lib/useTimedMessage";
+import { useToast } from "@/components/ToastProvider";
 import {
   Search,
   LayoutGrid,
@@ -68,6 +69,7 @@ const isPhysicalBookReservable = (book: any) => {
 
 export default function BooksPage() {
   const { user } = useAuth();
+  const { notify } = useToast();
   const router = useRouter();
   const [allBooks, setAllBooks] = useState<any[]>([]);
   const [allCategories, setAllCategories] = useState<any[]>([]);
@@ -107,6 +109,16 @@ export default function BooksPage() {
 
   const isLibrarian = user?.role === "LIBRARIAN";
   const view = viewPreference ?? "grid";
+
+  useEffect(() => {
+    if (successMsg) notify(successMsg, "success");
+  }, [successMsg, notify]);
+
+  useEffect(() => {
+    if (error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("moving too fast")) {
+      notify("Too many requests, try again in a moment.", "error");
+    }
+  }, [error, notify]);
 
   // Search runs against the in-memory catalog after the user pauses typing.
   const debouncedSearch = useDebounce(search, 300);

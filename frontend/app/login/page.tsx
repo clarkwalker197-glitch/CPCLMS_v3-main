@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { Eye, EyeOff, Loader2, X } from 'lucide-react';
+import { useToast } from '@/components/ToastProvider';
 
 function getPostLoginPath(role?: string, returnTo?: string | null) {
   if (returnTo?.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')) {
@@ -15,12 +16,15 @@ function getPostLoginPath(role?: string, returnTo?: string | null) {
 
 export default function LoginPage() {
   const { login, user, isAuthenticated, loading } = useAuth();
+  const { notify } = useToast();
   const router = useRouter();
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ identifier?: string; password?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const [searchParams] = useState(() => new URLSearchParams(typeof window !== 'undefined' ? window.location.search : ''));
   const returnTo = searchParams.get('returnTo');
@@ -38,19 +42,36 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
+    const nextFieldErrors: typeof fieldErrors = {};
+    if (!identifier.trim()) nextFieldErrors.identifier = 'Enter your ID Number or email.';
+    if (!password) nextFieldErrors.password = 'Enter your password.';
+    setFieldErrors(nextFieldErrors);
+    if (Object.keys(nextFieldErrors).length > 0) return;
     setSubmitting(true);
 
     try {
       const result = await login(identifier.trim(), password, rememberMe);
       if (result.success) {
+        notify('Signed in successfully.', 'success');
         const target = getPostLoginPath(result.user?.role, returnTo);
         router.push(target);
       } else {
-        setError(result.error || 'Invalid ID Number or password');
+        const message = result.error?.toLowerCase().includes('too many requests')
+          ? 'Too many requests, try again in a moment.'
+          : result.error || 'Invalid ID Number or password';
+        setError(message);
+        setFieldErrors({ password: message });
+        passwordInputRef.current?.focus();
+        notify(message, 'error');
       }
     } catch {
-      setError('An unexpected error occurred');
+      const message = 'An unexpected error occurred. Please try again.';
+      setError(message);
+      setFieldErrors({ password: message });
+      passwordInputRef.current?.focus();
+      notify(message, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -154,7 +175,7 @@ export default function LoginPage() {
 
                 <form onSubmit={handleSubmit} className="auth-form space-y-4 sm:space-y-5">
                   {error && (
-                    <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-400">
+                    <div role="alert" className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-400">
                       {error}
                     </div>
                   )}
@@ -172,7 +193,7 @@ export default function LoginPage() {
                   {/* ID Number */}
                   <div>
                     <label htmlFor="identifier" className="block text-sm font-medium text-zinc-300 mb-1.5">
-                      ID Number
+                      ID Number or Email
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -183,15 +204,20 @@ export default function LoginPage() {
                       <input
                         id="identifier"
                         type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        required
                         value={identifier}
-                        onChange={(e) => setIdentifier(e.target.value.replace(/[^0-9]/g, ''))}
+                        autoComplete="username"
+                        aria-invalid={Boolean(fieldErrors.identifier)}
+                        aria-describedby={fieldErrors.identifier ? 'identifier-error' : undefined}
+                        onChange={(e) => {
+                          setIdentifier(e.target.value);
+                          setFieldErrors((current) => ({ ...current, identifier: undefined }));
+                          setError('');
+                        }}
                         className="w-full pl-10 pr-3 py-3 bg-zinc-950 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
-                        placeholder="e.g. 2025-0123"
+                        placeholder="ID Number or email"
                       />
                     </div>
+                    {fieldErrors.identifier && <p id="identifier-error" role="alert" className="mt-1.5 text-sm text-red-300">{fieldErrors.identifier}</p>}
                   </div>
 
                   {/* Password */}
@@ -208,9 +234,16 @@ export default function LoginPage() {
                       <input
                         id="password"
                         type={showPassword ? 'text' : 'password'}
-                        required
+                        ref={passwordInputRef}
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                        aria-invalid={Boolean(fieldErrors.password)}
+                        aria-describedby={fieldErrors.password ? 'password-error' : undefined}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          setFieldErrors((current) => ({ ...current, password: undefined }));
+                          setError('');
+                        }}
                         className="w-full pl-10 pr-14 py-3 bg-zinc-950 border border-zinc-700 rounded-xl text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                         placeholder="Password"
                       />
@@ -226,6 +259,7 @@ export default function LoginPage() {
                         </span>
                       </button>
                     </div>
+                    {fieldErrors.password && <p id="password-error" role="alert" className="mt-1.5 text-sm text-red-300">{fieldErrors.password}</p>}
                   </div>
 
                   {/* Remember me + Forgot password */}
@@ -235,7 +269,7 @@ export default function LoginPage() {
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-4 h-4 rounded border-zinc-600 bg-zinc-950 accent-blue-600"
+                        className="h-4 w-4 rounded border-zinc-600 bg-zinc-950 accent-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
                       />
                       <span className="text-sm text-zinc-400">Remember me</span>
                     </label>
@@ -251,9 +285,10 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-blue-600/20"
+                    aria-busy={submitting}
+                    className="w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-blue-600/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
                   >
-                    {submitting ? 'Signing in...' : 'Login'}
+                    {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Signing in...</> : 'Login'}
                   </button>
 
                 </form>

@@ -21,6 +21,7 @@ import { parseApprovalInput } from "@/lib/qr-approval";
 import { offlineDb } from "@/lib/offline-db";
 import { OFFLINE_BORROW_REQUESTS_UPDATED } from "@/lib/offline-borrow-requests";
 import { useTimedMessage } from "@/lib/useTimedMessage";
+import { useToast } from "@/components/ToastProvider";
 import {
   Search,
   BookOpen,
@@ -112,6 +113,7 @@ function isMissingCaseResolved(transaction: { notes?: string | null }): boolean 
 
 export default function RequestsPage() {
   const { user } = useAuth();
+  const { notify } = useToast();
   const router = useRouter();
   const { confirm } = useConfirmDialog();
   const isLibrarian = user?.role === "LIBRARIAN";
@@ -178,6 +180,16 @@ export default function RequestsPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [rejectLoading, setRejectLoading] = useState(false);
   const [rejectError, setRejectError] = useState("");
+
+  useEffect(() => {
+    if (successMsg) notify(successMsg, "success");
+  }, [successMsg, notify]);
+
+  useEffect(() => {
+    if (error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("moving too fast")) {
+      notify("Too many requests, try again in a moment.", "error");
+    }
+  }, [error, notify]);
 
   useEffect(() => {
     const openScanner = () => {
@@ -465,10 +477,14 @@ export default function RequestsPage() {
         if (isLibrarian) loadActiveTransactions();
         else loadTransactions();
       } else {
-        setReturnError(res.error || "Failed to return book");
+        const message = res.error || "Failed to return book";
+        setReturnError(message);
+        notify(message, "error");
       }
     } catch {
-      setReturnError("Failed to return book");
+      const message = "Failed to return book";
+      setReturnError(message);
+      notify(message, "error");
     } finally {
       setActionLoadingId(null);
     }
@@ -537,14 +553,18 @@ export default function RequestsPage() {
     try {
       const response = await api.approveBorrowRequestBatch(requestBatchId);
       if (!response.success) {
-        setError(response.error || "Failed to approve borrow transaction");
+        const message = response.error || "Failed to approve borrow transaction";
+        setError(message);
+        notify(message, "error");
         return;
       }
       setApprovalReceipt(response.data);
       setSuccessMsg(`Borrow ID ${formatBorrowId(response.data?.transactionId || "")}: QR generated. Request remains Pending until the borrower verifies it.`);
       loadRequests();
     } catch {
-      setError("Failed to approve borrow transaction");
+      const message = "Failed to approve borrow transaction";
+      setError(message);
+      notify(message, "error");
     } finally {
       setActionLoadingId(null);
     }
@@ -705,10 +725,14 @@ export default function RequestsPage() {
         setSuccessMsg(rejectTarget.transactionId ? "Borrow transaction rejected" : "Borrow request rejected");
         loadRequests();
       } else {
-        setRejectError(res.error || "Failed to reject request");
+        const message = res.error || "Failed to reject request";
+        setRejectError(message);
+        notify(message, "error");
       }
     } catch {
-      setRejectError("Failed to reject request");
+      const message = "Failed to reject request";
+      setRejectError(message);
+      notify(message, "error");
     } finally {
       setRejectLoading(false);
     }
@@ -840,10 +864,16 @@ export default function RequestsPage() {
                                   contextLabel="Borrower"
                                   contextValue={[user?.firstName, user?.lastName].filter(Boolean).join(" ")}
                                   onPayFine={!txn._pendingRequest ? async (amount) => {
-                                    const response = await api.payFine(txn.id, amount);
-                                    if (!response.success) throw new Error(response.error || "Unable to record fine payment.");
-                                    setSuccessMsg("Fine paid successfully.");
-                                    await loadTransactions();
+                                    try {
+                                      const response = await api.payFine(txn.id, amount);
+                                      if (!response.success) throw new Error(response.error || "Unable to record fine payment.");
+                                      setSuccessMsg("Fine paid successfully.");
+                                      await loadTransactions();
+                                    } catch (caught) {
+                                      const message = caught instanceof Error ? caught.message : "Unable to record fine payment.";
+                                      notify(message, "error");
+                                      throw caught;
+                                    }
                                   } : undefined}
                                 />
                               </div>
@@ -1293,10 +1323,16 @@ export default function RequestsPage() {
                       onReturn={() => openReturnModal(txn)}
                       onMissing={() => openMissingModal(txn)}
                       onPayFine={async (amount) => {
-                        const response = await api.payFine(txn.id, amount);
-                        if (!response.success) throw new Error(response.error || "Unable to record fine payment.");
-                        setSuccessMsg("Fine paid successfully.");
-                        await loadActiveTransactions();
+                        try {
+                          const response = await api.payFine(txn.id, amount);
+                          if (!response.success) throw new Error(response.error || "Unable to record fine payment.");
+                          setSuccessMsg("Fine paid successfully.");
+                          await loadActiveTransactions();
+                        } catch (caught) {
+                          const message = caught instanceof Error ? caught.message : "Unable to record fine payment.";
+                          notify(message, "error");
+                          throw caught;
+                        }
                       }}
                     />
                   ))}

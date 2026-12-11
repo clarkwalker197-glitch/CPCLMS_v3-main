@@ -15,6 +15,11 @@
   scroll-behavior: smooth;
 }
 
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #60a5fa !important;
+  outline-offset: 2px;
+}
+
 @keyframes cpc-route-enter {
   from {
     opacity: 0;
@@ -679,7 +684,7 @@ html:not(.light) .text-blue-600,
 html:not(.light) .text-cyan-400,
 html:not(.light) .text-violet-400,
 html:not(.light) .text-indigo-400 {
-  color: var(--cpc-accent) !important;
+  color: #93c5fd !important;
 }
 
 html:not(.light) .border-zinc-800,

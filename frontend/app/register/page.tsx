@@ -8,9 +8,11 @@ import api from '@/lib/api';
 import { isValidName, nameValidationMessage, sanitizeNameInput } from '@/lib/name-validation';
 import PasswordStrengthIndicator from '@/components/PasswordStrengthIndicator';
 import { analyzePassword } from '@/lib/password-strength';
+import { useToast } from '@/components/ToastProvider';
 
 export default function RegisterPage() {
   const { register, isAuthenticated, loading } = useAuth();
+  const { notify } = useToast();
   const router = useRouter();
 const [formData, setFormData] = useState({
     firstName: '',
@@ -97,13 +99,20 @@ const result = await register({
         password: formData.password,
       });
 
-if (result.success) {
+      if (result.success) {
         setRegistrationSubmitted(true);
+        notify('Registration request submitted successfully.', 'success');
       } else {
-        setError(result.error || 'Registration failed');
+        const message = result.error?.toLowerCase().includes('too many requests')
+          ? 'Too many requests, try again in a moment.'
+          : result.error || 'Registration failed';
+        setError(message);
+        notify(message, 'error');
       }
     } catch {
-      setError('An unexpected error occurred');
+      const message = 'An unexpected error occurred. Please try again.';
+      setError(message);
+      notify(message, 'error');
     } finally {
       setSubmitting(false);
     }

@@ -9,6 +9,7 @@ import { PolicyUpdateNotice } from "@/components/PolicyUpdateNotice";
 import { ConfirmDialogProvider } from "@/components/ui/ConfirmModal";
 import SiteFooter from "@/components/SiteFooter";
 import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
+import { ToastProvider } from "@/components/ToastProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -63,8 +64,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   themeColor: "#051396",
 };
 
@@ -87,14 +86,16 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <ConfirmDialogProvider>
-            <AuthProvider>
-              <KeyboardShortcuts />
-              <SWSelfHeal />
-              <OfflineBorrowRequestSync />
-              <PolicyUpdateNotice />
-              <main className="flex-1">{children}</main>
-              <SiteFooter />
-            </AuthProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <KeyboardShortcuts />
+                <SWSelfHeal />
+                <OfflineBorrowRequestSync />
+                <PolicyUpdateNotice />
+                <main className="flex-1">{children}</main>
+                <SiteFooter />
+              </AuthProvider>
+            </ToastProvider>
           </ConfirmDialogProvider>
         </ThemeProvider>
       </body>

@@ -128,13 +128,14 @@ export default function Home() {
           </div>
 
           <div className="mx-auto max-w-5xl">
-            <article className="relative mx-auto max-w-xs flex flex-col items-center rounded-2xl border border-blue-500/25 bg-zinc-900/70 px-5 pt-5 pb-6 text-center shadow-lg shadow-blue-950/10 md:after:absolute md:after:left-1/2 md:after:top-[calc(100%-1.5rem)] md:after:h-6 md:after:-translate-x-1/2 md:after:border-l md:after:border-blue-400/30">
+            <article className="mx-auto flex max-w-xs flex-col items-center rounded-2xl border border-blue-500/25 bg-zinc-900/70 px-5 pt-5 pb-6 text-center shadow-lg shadow-blue-950/10">
               <StaffAvatar name="Rachel Delos Reyes" initials="RR" src="/rachel.png" size="h-36 w-36" zoomOut />
               <h3 className="rounded-full border border-blue-400/25 bg-blue-500/15 px-6 py-2 text-base font-semibold text-white">Rachel Delos Reyes</h3>
               <p className="mt-2 text-sm text-zinc-400">School Librarian</p>
             </article>
 
-            <div className="relative grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6 md:pt-6 md:before:absolute md:before:left-[16.666%] md:before:right-[16.666%] md:before:top-0 md:before:border-t md:before:border-blue-400/30">
+            <div className="relative mt-8 grid grid-cols-1 gap-4 md:mt-8 md:grid-cols-3 md:gap-6 md:pt-6 md:before:absolute md:before:left-[16.666%] md:before:right-[16.666%] md:before:top-0 md:before:border-t md:before:border-blue-400/30">
+              <span aria-hidden="true" className="pointer-events-none absolute -top-8 left-1/2 hidden h-8 -translate-x-1/2 border-l border-blue-400/30 md:block" />
               <article className="relative flex w-full flex-col items-center rounded-2xl border border-zinc-800/80 bg-zinc-900/50 px-4 py-4 text-center transition-colors hover:border-blue-500/30 md:before:absolute md:before:bottom-full md:before:left-1/2 md:before:h-6 md:before:-translate-x-1/2 md:before:border-l md:before:border-blue-400/30">
                 <StaffAvatar name="Clark Kent Periño" initials="CP" src="/sekey2.png" size="h-24 w-24" />
                 <h3 className="rounded-full border border-blue-400/20 bg-blue-500/10 px-5 py-2 text-sm font-semibold text-white">Clark Kent Periño</h3>

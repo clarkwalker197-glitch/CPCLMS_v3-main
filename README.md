@@ -63,6 +63,21 @@ permission is denied.
 
 Archived users, books, and e-books are automatically purged after 15 days. The backend checks on startup and every 24 hours, so the actual purge can occur up to a day after the retention period. Completed borrowing and audit history is kept with its user/book references detached; expired e-book uploads and unreferenced cover images are also cleaned up. Purging waits while an archived user or book has an active loan, reservation, or pending borrow request.
 
+### Render API and scheduled jobs
+
+For a Render deployment, set the API web service health check path to `/healthz`. The health check verifies both the process and its database connection.
+
+In Vercel, set `NEXT_PUBLIC_API_URL` to the Render API's HTTPS origin followed by `/api` (for example, `https://<your-api-service>.onrender.com/api`) and redeploy the frontend. Set the API's `FRONTEND_URL` to the production frontend origin.
+
+The API keeps its in-process scheduler enabled by default for existing deployments. For a scaled or production Render setup, use two Render Cron Jobs instead:
+
+| Job | Schedule (UTC) | Command |
+| --- | --- | --- |
+| Hourly reminders and overdue checks | `0 * * * *` | `npm run jobs:hourly` |
+| Daily retention and cleanup | `0 18 * * *` | `npm run jobs:daily` |
+
+Set each Cron Job's root directory to `backend`, build command to `npm ci && npm run build`, and share the API service's environment group so the jobs use the same database and required secrets. Once both Cron Jobs are deployed, set `BACKGROUND_JOBS_ENABLED=false` on the API web service before triggering the jobs manually; do not run the in-process scheduler and Cron Jobs together. Verify each job's logs in Render. Render schedules use UTC; `18:00 UTC` is `02:00` the next day in the Philippines.
+
 Existing `/uploads/...` cover paths are not rewritten or assigned invented URLs. External URLs continue to work. Any local-upload cover whose file is missing must be re-uploaded by a librarian; the old row remains unchanged until replaced. The `uploads/` static route remains for existing e-book documents and profile images, but book cover uploads no longer write there.
 
 Apply the database schema and generate Prisma Client:

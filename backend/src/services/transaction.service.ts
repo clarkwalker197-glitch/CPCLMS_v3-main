@@ -1574,7 +1574,6 @@ async listBorrowRequests(query: Record<string, unknown>, userId?: string) {
    * List transactions with filters
    */
 async listTransactions(query: Record<string, unknown>, userId?: string) {
-    await this.synchronizeOverdueTransactions();
     const { page, limit, skip, take } = getPaginationParams(query);
   const { sort, order } = getSortParams(query, ['borrowDate', 'dueDate', 'status', 'fineAmount'] as const, 'status', 'asc');
     const where: any = {};
@@ -1657,7 +1656,6 @@ async listTransactions(query: Record<string, unknown>, userId?: string) {
    * Get single transaction details
    */
   async getTransaction(transactionId: string) {
-    await this.synchronizeOverdueTransactions();
     const transaction = await prisma.borrowTransaction.findUnique({
       where: { id: transactionId },
       include: {

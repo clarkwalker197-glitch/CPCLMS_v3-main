@@ -84,6 +84,7 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v === undefined || v === '' ? true : v === 'true')),
+  BACKGROUND_JOBS_ENABLED: z.enum(['true', 'false']).default('true').transform((value) => value === 'true'),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().default(20),
   COOKIE_SECRET: z.string().min(16).optional(),
   RESEND_API_KEY: z.preprocess(

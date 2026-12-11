@@ -4,7 +4,6 @@
 
 import { prisma } from '../config';
 import { DEPARTMENTS } from '../constants/departments';
-import { transactionService } from './transaction.service';
 
 type AnalyticsRange = '7d' | '30d' | '90d' | 'monthly' | 'quarterly' | 'semester' | 'annual' | 'all';
 
@@ -79,7 +78,6 @@ export interface DashboardStats {
 
 export class AnalyticsService {
   async getDashboardStats(): Promise<DashboardStats> {
-    await transactionService.synchronizeOverdueTransactions();
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -273,7 +271,6 @@ export class AnalyticsService {
    * - Fines: total unpaid fines (in peso)
    */
   async getMyDashboardStats(userId: string) {
-    await transactionService.synchronizeOverdueTransactions();
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const dueSoonEnd = new Date(todayStart);
@@ -471,7 +468,6 @@ export class AnalyticsService {
   }
 
   async getOverdueFinesSummary(range: string = 'all') {
-    await transactionService.synchronizeOverdueTransactions();
     const rangeStart = getRangeStart(normalizeRange(range));
     const transactions = await prisma.borrowTransaction.findMany({
       where: {

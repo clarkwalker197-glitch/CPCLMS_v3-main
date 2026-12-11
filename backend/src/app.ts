@@ -8,6 +8,7 @@ import path from 'path';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import { prisma } from './config';
 import { env } from './config/env';
 import routes from './routes';
 import { apiLimiter } from './middlewares/rateLimiter';
@@ -64,6 +65,16 @@ app.use(corsMiddleware);
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
+
+app.get('/healthz', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({ status: 'ok' });
+  } catch (error) {
+    console.error('Health check could not reach the database:', error);
+    res.status(503).json({ status: 'unavailable' });
+  }
+});
 
 // ============================================================
 // Body Parsing
@@ -211,59 +222,61 @@ function startServer(port: number, maxRetries = 3): void {
 
 startServer(Number(process.env.PORT) || 4000);
 
-const ARCHIVE_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const ACTIVITY_LOG_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const DUE_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
-const OVERDUE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+if (env.BACKGROUND_JOBS_ENABLED) {
+  const ARCHIVE_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+  const ACTIVITY_LOG_RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
+  const DUE_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
+  const OVERDUE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
-void archiveRetentionService.purgeExpiredArchives().catch((error) => {
-  console.error('Archive retention check failed at startup:', error);
-});
-
-void archiveRetentionService.archiveInactiveUsers().catch((error) => {
-  console.error('Inactive user archive check failed at startup:', error);
-});
-
-void notificationService.sendDueDateReminders().catch((error) => {
-  console.error('Due-date reminder check failed at startup:', error);
-});
-
-void transactionService.checkOverdueTransactions().catch((error) => {
-  console.error('Overdue transaction check failed at startup:', error);
-});
-
-void purgeExpiredActivityLogs().catch((error) => {
-  console.error('Activity log retention check failed at startup:', error);
-});
-
-setInterval(() => {
   void archiveRetentionService.purgeExpiredArchives().catch((error) => {
-    console.error('Scheduled archive retention check failed:', error);
+    console.error('Archive retention check failed at startup:', error);
   });
-}, ARCHIVE_RETENTION_INTERVAL_MS);
 
-setInterval(() => {
   void archiveRetentionService.archiveInactiveUsers().catch((error) => {
-    console.error('Scheduled inactive user archive check failed:', error);
+    console.error('Inactive user archive check failed at startup:', error);
   });
-}, ARCHIVE_RETENTION_INTERVAL_MS);
 
-setInterval(() => {
-  void purgeExpiredActivityLogs().catch((error) => {
-    console.error('Scheduled activity log retention check failed:', error);
-  });
-}, ACTIVITY_LOG_RETENTION_INTERVAL_MS);
-
-setInterval(() => {
   void notificationService.sendDueDateReminders().catch((error) => {
-    console.error('Scheduled due-date reminder check failed:', error);
+    console.error('Due-date reminder check failed at startup:', error);
   });
-}, DUE_REMINDER_INTERVAL_MS);
 
-setInterval(() => {
   void transactionService.checkOverdueTransactions().catch((error) => {
-    console.error('Scheduled overdue transaction check failed:', error);
+    console.error('Overdue transaction check failed at startup:', error);
   });
-}, OVERDUE_CHECK_INTERVAL_MS);
+
+  void purgeExpiredActivityLogs().catch((error) => {
+    console.error('Activity log retention check failed at startup:', error);
+  });
+
+  setInterval(() => {
+    void archiveRetentionService.purgeExpiredArchives().catch((error) => {
+      console.error('Scheduled archive retention check failed:', error);
+    });
+  }, ARCHIVE_RETENTION_INTERVAL_MS);
+
+  setInterval(() => {
+    void archiveRetentionService.archiveInactiveUsers().catch((error) => {
+      console.error('Scheduled inactive user archive check failed:', error);
+    });
+  }, ARCHIVE_RETENTION_INTERVAL_MS);
+
+  setInterval(() => {
+    void purgeExpiredActivityLogs().catch((error) => {
+      console.error('Scheduled activity log retention check failed:', error);
+    });
+  }, ACTIVITY_LOG_RETENTION_INTERVAL_MS);
+
+  setInterval(() => {
+    void notificationService.sendDueDateReminders().catch((error) => {
+      console.error('Scheduled due-date reminder check failed:', error);
+    });
+  }, DUE_REMINDER_INTERVAL_MS);
+
+  setInterval(() => {
+    void transactionService.checkOverdueTransactions().catch((error) => {
+      console.error('Scheduled overdue transaction check failed:', error);
+    });
+  }, OVERDUE_CHECK_INTERVAL_MS);
+}
 
 export default app;

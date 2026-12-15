@@ -14,7 +14,7 @@ export default function HeaderUserActions({ showProfile = true }: { showProfile?
   if (!user) return null;
 
   return (
-    <div className="authenticated-header-actions flex shrink-0 items-center gap-2">
+    <div className="authenticated-header-actions flex max-w-full shrink-0 items-center justify-end gap-1.5 sm:gap-2">
       <NotificationBell />
       {shouldShowProfile && (
         <Link

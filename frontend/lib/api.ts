@@ -459,8 +459,8 @@ const response = await this.request<any>('/auth/register', {
     this.clearTokens();
   }
 
-  async get<T>(endpoint: string): Promise<ApiResponse<T>> {
-    return this.request<T>(endpoint);
+  async get<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+    return this.request<T>(endpoint, options);
   }
 
   async download(endpoint: string): Promise<Blob> {
@@ -845,11 +845,11 @@ async payFine(id: string, amount: number): Promise<ApiResponse<any>> {
   // Notifications
   async getNotifications(params?: Record<string, string>): Promise<ApiResponse<any>> {
     const query = params ? '?' + new URLSearchParams(params).toString() : '';
-    return this.get(`/notifications${query}`);
+    return this.get(`/notifications${query}`, { cache: 'no-store' });
   }
 
   async getUnreadCount(): Promise<ApiResponse<{ unreadCount: number }>> {
-    return this.get('/notifications/unread-count');
+    return this.get('/notifications/unread-count', { cache: 'no-store' });
   }
 
   async markNotificationRead(id: string): Promise<ApiResponse<any>> {

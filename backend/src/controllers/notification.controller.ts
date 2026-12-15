@@ -10,6 +10,9 @@ import { AuthenticatedRequest } from '../types';
 
 export const listNotifications = asyncHandler(
   async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     const { notifications, meta, unreadCount } =
       await notificationService.getUserNotifications(
         req.user!.userId,
@@ -45,6 +48,9 @@ export const deleteNotification = asyncHandler(
 
 export const getUnreadCount = asyncHandler(
   async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     const count = await notificationService.getUnreadCount(req.user!.userId);
     sendSuccess(res, { unreadCount: count });
   }

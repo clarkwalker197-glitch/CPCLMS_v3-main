@@ -5,27 +5,22 @@ import { useEffect } from 'react';
 export function SWSelfHeal() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
-
-    const expectedScript = '/sw.js';
-
-    const unregisterBrokenRegistrations = async () => {
-      const registrations = await navigator.serviceWorker.getRegistrations();
-
-      for (const registration of registrations) {
-        const scriptUrl = registration.active?.scriptURL || registration.waiting?.scriptURL || registration.installing?.scriptURL || '';
-        const isBroken =
-          !scriptUrl ||
-          scriptUrl.includes('undefined') ||
-          scriptUrl.includes('404') ||
-          (!scriptUrl.endsWith(expectedScript) && !scriptUrl.includes('/_next/static/'));
-
-        if (isBroken) {
-          await registration.unregister();
+    const heal = async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('/sw.js', {
+          scope: '/',
+          updateViaCache: 'none',
+        });
+        await navigator.serviceWorker.ready;
+        if (registration.active && !navigator.serviceWorker.controller) {
+          registration.active.postMessage({ type: 'CLAIM_CLIENTS' });
         }
+        void registration.update().catch(() => undefined);
+      } catch {
+        // Push/PWA availability must never block app rendering or in-app notifications.
       }
     };
-
-    void unregisterBrokenRegistrations();
+    void heal();
   }, []);
 
   return null;

@@ -2,6 +2,9 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+  if (event.data?.type === 'CLAIM_CLIENTS') {
+    event.waitUntil(self.clients.claim());
+  }
 });
 
 self.addEventListener('push', (event) => {

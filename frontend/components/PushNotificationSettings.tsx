@@ -75,8 +75,11 @@ export default function PushNotificationSettings({
     };
 
     void syncExistingSubscription().catch((error: unknown) => {
-      console.error("Unable to synchronize browser notification subscription:", error);
-      if (active) setMessage("This browser's notification subscription could not be checked.");
+      if (active) {
+        setMessage(error instanceof Error
+          ? error.message
+          : "This browser's notification subscription could not be checked.");
+      }
     });
     return () => {
       active = false;
@@ -111,7 +114,6 @@ export default function PushNotificationSettings({
         setSubscribed(false);
       }
     } catch (error) {
-      console.error("Unable to update notification preferences:", error);
       setMessage(error instanceof Error ? error.message : "Unable to update notification preferences.");
     } finally {
       setBusyPreference(null);
@@ -127,7 +129,6 @@ export default function PushNotificationSettings({
       setMessage(subscriptionMessage || "Browser push notifications are enabled on this device.");
       setSubscribed(!subscriptionMessage);
     } catch (error) {
-      console.error("Unable to enable browser push notifications:", error);
       setMessage(error instanceof Error ? error.message : "Could not enable browser push notifications.");
     } finally {
       setPushSetupBusy(false);

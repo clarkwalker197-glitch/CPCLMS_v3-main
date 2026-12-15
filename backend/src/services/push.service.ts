@@ -57,11 +57,27 @@ async function getVapidKeys(): Promise<VapidKeyPair> {
     }
   }
 
-  webpush.setVapidDetails(
-    env.VAPID_SUBJECT,
-    cachedVapidKeys.publicKey,
-    cachedVapidKeys.privateKey,
+  const publicKeyBytes = Buffer.from(
+    cachedVapidKeys.publicKey.replace(/-/g, '+').replace(/_/g, '/'),
+    'base64',
   );
+  const privateKeyBytes = Buffer.from(
+    cachedVapidKeys.privateKey.replace(/-/g, '+').replace(/_/g, '/'),
+    'base64',
+  );
+  if (publicKeyBytes.length !== 65 || publicKeyBytes[0] !== 0x04 || privateKeyBytes.length !== 32) {
+    throw new Error('VAPID keys are malformed. Generate and configure a matching VAPID public/private key pair.');
+  }
+
+  try {
+    webpush.setVapidDetails(
+      env.VAPID_SUBJECT,
+      cachedVapidKeys.publicKey,
+      cachedVapidKeys.privateKey,
+    );
+  } catch (error) {
+    throw new Error(error instanceof Error ? `Invalid VAPID key configuration: ${error.message}` : 'Invalid VAPID key configuration.');
+  }
   return cachedVapidKeys;
 }
 

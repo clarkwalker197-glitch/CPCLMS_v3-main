@@ -82,6 +82,10 @@ export default function NotificationBell() {
         if (typeof payload.unreadCount === "number") {
           setUnreadCount(payload.unreadCount);
         }
+        const unreadRes = await api.getUnreadCount();
+        if (unreadRes.success && typeof unreadRes.data?.unreadCount === "number") {
+          setUnreadCount(unreadRes.data.unreadCount);
+        }
         setShowingCached(false);
       } else if (listRes.networkError && recentCached.length) {
         setShowingCached(true);
@@ -206,6 +210,7 @@ export default function NotificationBell() {
       {/* Bell button */}
       <button
         onClick={handleOpen}
+        type="button"
         aria-label="Notifications"
         className={`relative h-11 w-11 rounded-xl border border-zinc-800 bg-zinc-900 flex items-center justify-center text-zinc-400 hover:text-white hover:border-zinc-700 transition-colors ${
           open ? "text-white border-zinc-700" : ""

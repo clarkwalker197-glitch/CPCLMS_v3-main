@@ -1,10 +1,22 @@
 import api from "@/lib/api";
 
 function decodeVapidPublicKey(value: string): ArrayBuffer {
-  const padding = "=".repeat((4 - value.length % 4) % 4);
-  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = window.atob(base64);
+  const normalized = value.trim();
+  if (!/^[A-Za-z0-9_-]+$/.test(normalized)) {
+    throw new Error("The server returned a malformed browser push key.");
+  }
+  const padding = "=".repeat((4 - normalized.length % 4) % 4);
+  const base64 = (normalized + padding).replace(/-/g, "+").replace(/_/g, "/");
+  let raw: string;
+  try {
+    raw = window.atob(base64);
+  } catch {
+    throw new Error("The server returned an invalid browser push key.");
+  }
   const bytes = Uint8Array.from(raw, (character) => character.charCodeAt(0));
+  if (bytes.length !== 65 || bytes[0] !== 0x04) {
+    throw new Error("The server returned an invalid VAPID public key.");
+  }
   const key = new ArrayBuffer(bytes.length);
   new Uint8Array(key).set(bytes);
   return key;
@@ -30,13 +42,39 @@ function supportsBrowserPush(): boolean {
 }
 
 async function registerPushServiceWorker(): Promise<ServiceWorkerRegistration> {
-  await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-  await navigator.serviceWorker.ready;
-  const activeRegistration = await navigator.serviceWorker.getRegistration("/");
-  if (!activeRegistration?.active) {
+  const registration = await navigator.serviceWorker.register("/sw.js", {
+    scope: "/",
+    updateViaCache: "none",
+  });
+  const readyRegistration = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) => window.setTimeout(
+      () => reject(new Error("The browser notification service worker did not become ready.")),
+      10_000,
+    )),
+  ]);
+  const activeRegistration = readyRegistration.active ? readyRegistration : registration;
+  if (!activeRegistration.active) {
     throw new Error("The browser notification service worker could not be activated. Reload the page and try again.");
   }
   return activeRegistration;
+}
+
+function pushRegistrationFailureMessage(error: unknown): string {
+  if (error instanceof DOMException) {
+    if (error.name === "AbortError") {
+      return "Browser push could not be started by this device's push service. Your in-app notifications remain available.";
+    }
+    if (error.name === "NotAllowedError") {
+      return "Browser notifications are not allowed. Enable notifications in browser settings, then try again.";
+    }
+    if (error.name === "InvalidStateError") {
+      return "Push registration is unavailable in the current browser state. Reload and try again.";
+    }
+  }
+  return error instanceof Error
+    ? error.message
+    : "Browser push could not be enabled. Your in-app notifications remain available.";
 }
 
 export async function subscribeCurrentBrowserToPush(): Promise<string | null> {
@@ -62,12 +100,22 @@ export async function subscribeCurrentBrowserToPush(): Promise<string | null> {
   const registration = await registerPushServiceWorker();
   let subscription = await registration.pushManager.getSubscription();
   let createdSubscription = false;
+  const key = keyResponse.data.publicKey;
+  const storedKey = window.localStorage.getItem("cpclms-vapid-public-key");
+  if (subscription && storedKey && storedKey !== key) {
+    await subscription.unsubscribe().catch(() => false);
+    subscription = null;
+  }
   if (!subscription) {
-    subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: decodeVapidPublicKey(keyResponse.data.publicKey),
-    });
-    createdSubscription = true;
+    try {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidPublicKey(keyResponse.data.publicKey),
+      });
+      createdSubscription = true;
+    } catch (error) {
+      return pushRegistrationFailureMessage(error);
+    }
   }
 
   try {
@@ -85,6 +133,7 @@ export async function subscribeCurrentBrowserToPush(): Promise<string | null> {
     if (!response.success) {
       throw new Error(response.error || "Could not save this browser's push subscription.");
     }
+    window.localStorage.setItem("cpclms-vapid-public-key", key);
   } catch (error) {
     if (createdSubscription) await subscription.unsubscribe();
     throw error;

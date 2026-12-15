@@ -472,7 +472,7 @@ export default function MembersPage() {
                 Manage library members ({total} total)
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex max-w-full items-center justify-end gap-2 sm:gap-3">
               {isLibrarian && (
                 <button
                   onClick={() => {

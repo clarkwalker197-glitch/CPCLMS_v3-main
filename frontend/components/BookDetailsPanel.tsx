@@ -5,6 +5,7 @@ import { BookOpen, X } from "lucide-react";
 import MediaImage from "@/components/MediaImage";
 import { ModalLayer } from "@/components/ModalLayer";
 import { getSidePanelAnimationDurationMs } from "@/components/BookFormSidePanel";
+import { RecentBorrowers } from "@/components/RecentBorrowers";
 import api from "@/lib/api";
 
 export type BookDetailsBook = {
@@ -235,6 +236,8 @@ export function BookDetailsPanel({
               <Detail label="Copies" value={`${availableCopies} of ${copies} available`} />
               {book._count && <Detail label="Times Borrowed" value={String(book._count.borrowTransactions)} />}
             </dl>
+
+            {isLibrarian && <RecentBorrowers bookId={book.id} />}
 
             {isLibrarian && addedByError && (
               <p role="alert" className="mt-3 text-sm text-red-300">{addedByError}</p>

@@ -5,6 +5,7 @@
 // ============================================================
 
 import { reportNetworkStatus } from './network-status';
+import type { RecentBorrowersResponse } from './recent-borrowers';
 
 function retryAfterMs(response: Response, fallbackMs: number): number {
   const retryAfter = response.headers.get('Retry-After');
@@ -214,6 +215,9 @@ class ApiClient {
     // Deduplicate identical concurrent requests so we never fire the same
     // GET/POST more than once at a time (keyed by method + endpoint + body).
     const cacheKey = `${method}:${endpoint}:${body}:${headers['Idempotency-Key'] || ''}`;
+    if (options.signal) {
+      return this.doFetch<T>(endpoint, options, headers, `${cacheKey}:abortable`);
+    }
     if (this.inflight.has(cacheKey)) {
       return this.inflight.get(cacheKey) as Promise<ApiResponse<T>>;
     }
@@ -315,6 +319,13 @@ class ApiClient {
 
       return data;
     } catch (error) {
+      if (options.signal?.aborted || (error instanceof Error && error.name === 'AbortError')) {
+        return {
+          success: false,
+          error: 'Request cancelled.',
+        } as ApiResponse<T>;
+      }
+
       reportNetworkStatus(false);
       const message = error instanceof Error && error.name === 'TypeError'
         ? 'Unable to reach the server. Please check your connection and try again.'
@@ -592,6 +603,16 @@ async put<T>(endpoint: string, body?: unknown): Promise<ApiResponse<T>> {
 
   async getBookAddedBy(id: string): Promise<ApiResponse<{ addedByName: string | null }>> {
     return this.get(`/books/${encodeURIComponent(id)}/added-by`);
+  }
+
+  async getRecentBorrowers(
+    id: string,
+    signal?: AbortSignal
+  ): Promise<ApiResponse<RecentBorrowersResponse>> {
+    return this.get(`/books/${encodeURIComponent(id)}/recent-borrowers`, {
+      signal,
+      cache: 'no-store',
+    });
   }
 
   async getArchive(): Promise<ApiResponse<{ books: any[]; ebooks: any[]; users: any[] }>> {

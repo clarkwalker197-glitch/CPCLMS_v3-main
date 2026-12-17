@@ -129,7 +129,7 @@ export default function Home() {
 
           <div className="mx-auto max-w-5xl">
             <article className="mx-auto flex max-w-xs flex-col items-center rounded-2xl border border-blue-500/25 bg-zinc-900/70 px-5 pt-5 pb-6 text-center shadow-lg shadow-blue-950/10">
-              <StaffAvatar name="Rachel Delos Reyes" initials="RR" src="/rachel.png" size="h-36 w-36" zoomOut />
+              <StaffAvatar name="Rachel Delos Reyes" initials="RR" src="/rachel2026.png" size="h-36 w-36" zoomOut />
               <h3 className="rounded-full border border-blue-400/25 bg-blue-500/15 px-6 py-2 text-base font-semibold text-white">Rachel Delos Reyes</h3>
               <p className="mt-2 text-sm text-zinc-400">School Librarian</p>
             </article>

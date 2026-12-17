@@ -126,6 +126,33 @@ export class BookService {
     return { addedByName: book.addedByName };
   }
 
+  async getRecentBorrowers(bookId: string) {
+    const [borrowers, totalCount] = await Promise.all([
+      prisma.borrowTransaction.findMany({
+        where: { bookId },
+        select: {
+          id: true,
+          borrowDate: true,
+          dueDate: true,
+          status: true,
+          user: {
+            select: {
+              firstName: true,
+              lastName: true,
+              suffix: true,
+              avatar: true,
+            },
+          },
+        },
+        orderBy: [{ borrowDate: 'desc' }, { id: 'desc' }],
+        take: 5,
+      }),
+      prisma.borrowTransaction.count({ where: { bookId } }),
+    ]);
+
+    return { borrowers, totalCount };
+  }
+
   /**
    * Create a new book
    */

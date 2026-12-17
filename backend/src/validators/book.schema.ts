@@ -46,6 +46,16 @@ const imageUrlSchema = z.string().trim().refine((value) => {
   }
 }, 'Cover image must be an HTTP or HTTPS URL');
 
+export const recentBorrowersParamsSchema = z.object({
+  params: z.object({
+    id: z.string()
+      .trim()
+      .min(1, 'Book ID is required')
+      .max(100, 'Book ID is invalid')
+      .regex(/^[A-Za-z0-9_-]+$/, 'Book ID is invalid'),
+  }),
+});
+
 export const createBookSchema = z.object({
   body: z.object({
     isbn: isbnSchema,

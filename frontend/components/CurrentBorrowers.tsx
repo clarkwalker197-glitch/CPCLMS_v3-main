@@ -5,23 +5,23 @@ import { UserRound } from "lucide-react";
 import MediaImage from "@/components/MediaImage";
 import api from "@/lib/api";
 import {
-  formatBorrowerDueDate,
-  getBorrowerFullName,
-  getBorrowerInitials,
-  getBorrowerStatus,
-  type RecentBorrower,
-} from "@/lib/recent-borrowers";
+  formatCurrentBorrowerDueDate,
+  getCurrentBorrowerFullName,
+  getCurrentBorrowerInitials,
+  getCurrentBorrowerStatus,
+  type CurrentBorrower,
+} from "@/lib/current-borrowers";
 
 type LoadState = {
   bookId: string;
   status: "loading" | "success" | "error";
-  borrowers: RecentBorrower[];
+  borrowers: CurrentBorrower[];
   totalCount: number;
 };
 
-const EMPTY_BORROWERS: RecentBorrower[] = [];
+const EMPTY_BORROWERS: CurrentBorrower[] = [];
 
-export function RecentBorrowers({ bookId }: { bookId: string }) {
+export function CurrentBorrowers({ bookId }: { bookId: string }) {
   const [retryCount, setRetryCount] = useState(0);
   const [loadState, setLoadState] = useState<LoadState>({
     bookId,
@@ -36,7 +36,7 @@ export function RecentBorrowers({ bookId }: { bookId: string }) {
     const controller = new AbortController();
     let active = true;
 
-    api.getRecentBorrowers(bookId, controller.signal).then((response) => {
+    api.getCurrentBorrowers(bookId, controller.signal).then((response) => {
       if (!active || controller.signal.aborted) return;
       if (!response.success || !response.data) {
         setLoadState({
@@ -79,34 +79,24 @@ export function RecentBorrowers({ bookId }: { bookId: string }) {
     });
     setRetryCount((count) => count + 1);
   };
+  const sectionTitle = loadState.totalCount > 1 ? "Current Borrowers" : "Current Borrower";
 
   return (
-    <section aria-labelledby="recent-borrowers-title" className="mt-6">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 id="recent-borrowers-title" className="text-sm font-semibold text-zinc-200">
-            Recent Borrowers
-          </h2>
-          {!isLoading && loadState.status === "success" && loadState.totalCount > 0 && (
-            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-400">
-              {loadState.totalCount}
-            </span>
-          )}
-        </div>
-        {!isLoading && loadState.status === "success" && loadState.totalCount > 5 && (
-          <a
-            href="/requests"
-            className="shrink-0 text-xs font-medium text-blue-400 hover:text-blue-300"
-            aria-label="View all borrowing records"
-          >
-            View all
-          </a>
+    <section aria-labelledby="current-borrowers-title" className="mt-6">
+      <div className="mb-3 flex items-center gap-2">
+        <h2 id="current-borrowers-title" className="text-sm font-semibold text-zinc-200">
+          {sectionTitle}
+        </h2>
+        {!isLoading && loadState.status === "success" && loadState.totalCount > 1 && (
+          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-400">
+            {loadState.totalCount}
+          </span>
         )}
       </div>
 
       {isLoading ? (
-        <div role="status" aria-label="Loading recent borrowers" aria-busy="true" className="space-y-3">
-          {Array.from({ length: 5 }, (_, index) => (
+        <div role="status" aria-label="Loading current borrowers" aria-busy="true" className="space-y-3">
+          {Array.from({ length: 3 }, (_, index) => (
             <div key={index} className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3">
               <div className="h-10 w-10 shrink-0 animate-pulse rounded-full bg-zinc-800" />
               <div className="min-w-0 flex-1 space-y-2">
@@ -119,11 +109,11 @@ export function RecentBorrowers({ bookId }: { bookId: string }) {
         </div>
       ) : loadState.status === "error" ? (
         <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
-          <p>Couldn&apos;t load borrowers</p>
+          <p>Couldn&apos;t load current borrower</p>
           <button
             type="button"
             onClick={retry}
-            aria-label="Retry loading recent borrowers"
+            aria-label="Retry loading current borrowers"
             className="mt-2 rounded-lg border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-200 transition-colors hover:bg-red-500/10"
           >
             Retry
@@ -131,7 +121,7 @@ export function RecentBorrowers({ bookId }: { bookId: string }) {
         </div>
       ) : loadState.borrowers.length === 0 ? (
         <p className="rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-5 text-center text-sm text-zinc-500">
-          No borrowers yet
+          No current borrower
         </p>
       ) : (
         <ul className="space-y-2">
@@ -144,11 +134,11 @@ export function RecentBorrowers({ bookId }: { bookId: string }) {
   );
 }
 
-function BorrowerRow({ borrower }: { borrower: RecentBorrower }) {
-  const memberName = getBorrowerFullName(borrower.user);
-  const initials = getBorrowerInitials(borrower.user);
-  const status = getBorrowerStatus(borrower.status, borrower.dueDate);
-  const dueDate = formatBorrowerDueDate(borrower.dueDate);
+function BorrowerRow({ borrower }: { borrower: CurrentBorrower }) {
+  const memberName = getCurrentBorrowerFullName(borrower.user);
+  const initials = getCurrentBorrowerInitials(borrower.user);
+  const status = getCurrentBorrowerStatus(borrower.dueDate);
+  const dueDate = formatCurrentBorrowerDueDate(borrower.dueDate);
 
   return (
     <li className="flex min-w-0 items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3">

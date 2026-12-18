@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import LandingFooter from "@/components/LandingFooter";
 
 const sidebarRoutes = [
   "/acquisition-requests",
@@ -24,6 +25,8 @@ const sidebarRoutes = [
 export default function SiteFooter() {
   const pathname = usePathname();
   const { isAuthenticated } = useAuth();
+  if (pathname === "/") return <LandingFooter />;
+
   const hasDesktopSidebar = isAuthenticated && sidebarRoutes.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`)
   );

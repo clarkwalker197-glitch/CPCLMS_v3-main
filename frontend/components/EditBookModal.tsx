@@ -13,7 +13,7 @@ interface Category {
   name: string;
 }
 
-interface Book {
+export interface Book {
   id: string;
   isbn: string;
   accessionNo: string;

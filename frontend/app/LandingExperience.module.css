@@ -1,0 +1,37 @@
+.hero {
+  background-color: #050a19;
+  background-image:
+    radial-gradient(circle at 85% 12%, rgb(37 99 235 / 22%), transparent 42%),
+    radial-gradient(circle at 10% 85%, rgb(14 165 233 / 12%), transparent 38%),
+    linear-gradient(135deg, #050a19 0%, #0f172a 55%, #071326 100%);
+}
+
+:global(html.light) .hero {
+  background-color: var(--cpc-background);
+  background-image:
+    radial-gradient(circle at 85% 12%, rgb(37 99 235 / 10%), transparent 42%),
+    radial-gradient(circle at 10% 85%, rgb(14 165 233 / 8%), transparent 38%),
+    linear-gradient(135deg, #faf9f6 0%, #eff6ff 55%, #f8fafc 100%);
+}
+
+.enter {
+  animation: landing-fade-up 420ms ease-out both;
+}
+
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}

@@ -19,6 +19,25 @@ export interface User {
   createdAt: string;
 }
 
+export function getSafeReturnPath(returnTo?: string | null): string | null {
+  if (!returnTo || !returnTo.startsWith('/') || returnTo.startsWith('//') || returnTo.includes('\\')) {
+    return null;
+  }
+
+  try {
+    const target = new URL(returnTo, 'https://library.local');
+    if (target.origin !== 'https://library.local') return null;
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return null;
+  }
+}
+
+export function getLoginHref(returnTo?: string | null): string {
+  const safePath = getSafeReturnPath(returnTo);
+  return safePath ? `/login?returnTo=${encodeURIComponent(safePath)}` : '/login';
+}
+
 export function getUser(): User | null {
   if (typeof window === 'undefined') return null;
   try {

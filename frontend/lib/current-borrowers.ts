@@ -1,9 +1,10 @@
-export type RecentBorrower = {
+export type CurrentBorrower = {
   id: string;
-  borrowDate: string;
+  memberId: string | null;
   dueDate: string | null;
-  status: "ACTIVE" | "OVERDUE" | "RETURNED" | "MISSING";
+  status: "ACTIVE" | "OVERDUE";
   user: {
+    id: string;
     firstName: string;
     lastName: string;
     suffix: string | null;
@@ -11,8 +12,8 @@ export type RecentBorrower = {
   } | null;
 };
 
-export type RecentBorrowersResponse = {
-  borrowers: RecentBorrower[];
+export type CurrentBorrowersResponse = {
+  borrowers: CurrentBorrower[];
   totalCount: number;
 };
 
@@ -21,27 +22,22 @@ export type BorrowerStatus = {
   className: string;
 };
 
-export function getBorrowerFullName(user: RecentBorrower["user"]): string {
+export function getCurrentBorrowerFullName(user: CurrentBorrower["user"]): string {
   if (!user) return "Unknown member";
   return [user.firstName.trim(), user.lastName.trim(), user.suffix?.trim() || ""]
     .filter(Boolean)
     .join(" ") || "Unknown member";
 }
 
-export function getBorrowerInitials(user: RecentBorrower["user"]): string {
+export function getCurrentBorrowerInitials(user: CurrentBorrower["user"]): string {
   if (!user) return "U";
   return `${user.firstName.trim().charAt(0)}${user.lastName.trim().charAt(0)}`.toUpperCase() || "U";
 }
 
-export function getBorrowerStatus(
-  status: RecentBorrower["status"],
+export function getCurrentBorrowerStatus(
   dueDateValue: string | null,
   now: Date = new Date()
 ): BorrowerStatus {
-  if (status === "RETURNED") {
-    return { label: "Returned", className: "bg-emerald-500/15 text-emerald-400" };
-  }
-
   const dueDate = dueDateValue ? new Date(dueDateValue) : null;
   if (!dueDate || Number.isNaN(dueDate.getTime())) {
     return { label: "Borrowed", className: "bg-blue-500/15 text-blue-300" };
@@ -61,7 +57,7 @@ export function getBorrowerStatus(
   return { label: "Borrowed", className: "bg-blue-500/15 text-blue-300" };
 }
 
-export function formatBorrowerDueDate(value: string | null): string | null {
+export function formatCurrentBorrowerDueDate(value: string | null): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;

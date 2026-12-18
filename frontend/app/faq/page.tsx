@@ -23,6 +23,14 @@ type Faq = {
 const emptyForm = { question: "", answer: "", category: "Library" };
 
 export default function FaqPage() {
+  return (
+    <ProtectedRoute roles={["STUDENT", "FACULTY", "LIBRARIAN"]}>
+      <FaqPageContent />
+    </ProtectedRoute>
+  );
+}
+
+function FaqPageContent() {
   const { user } = useAuth();
   const { confirm } = useConfirmDialog();
   const isLibrarian = user?.role === "LIBRARIAN";
@@ -151,7 +159,6 @@ export default function FaqPage() {
   const publishedFaqs = faqs.filter((faq) => faq.isPublished);
 
   return (
-    <ProtectedRoute roles={["STUDENT", "FACULTY", "LIBRARIAN"]}>
       <div className="min-h-screen bg-zinc-950 text-zinc-100 lg:flex">
         <Sidebar />
         <main className="min-w-0 flex-1">
@@ -241,6 +248,5 @@ export default function FaqPage() {
           </div>
         </main>
       </div>
-    </ProtectedRoute>
   );
 }

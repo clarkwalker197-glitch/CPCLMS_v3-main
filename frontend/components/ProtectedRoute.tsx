@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { getLoginHref } from '@/lib/auth';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -17,7 +18,8 @@ export default function ProtectedRoute({ children, roles }: ProtectedRouteProps)
     if (loading) return;
 
     if (!isAuthenticated) {
-      router.replace('/login');
+      const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      router.replace(getLoginHref(returnTo));
       return;
     }
 

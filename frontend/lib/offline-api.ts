@@ -1,10 +1,10 @@
 import type { LocalBook, LocalRecord } from './offline-types';
 
-export function searchCachedBooks(
-  books: LocalBook[],
+export function searchCachedBooks<T extends LocalBook>(
+  books: T[],
   params?: Record<string, string>,
   categories: LocalRecord[] = []
-): LocalBook[] {
+): T[] {
   const get = (key: string) => params?.[key]?.trim().toLocaleLowerCase() || '';
   const search = get('search');
   const categoryId = params?.categoryId || '';

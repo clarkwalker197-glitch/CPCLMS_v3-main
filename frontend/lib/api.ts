@@ -5,7 +5,7 @@
 // ============================================================
 
 import { reportNetworkStatus } from './network-status';
-import type { RecentBorrowersResponse } from './recent-borrowers';
+import type { CurrentBorrowersResponse } from './current-borrowers';
 
 function retryAfterMs(response: Response, fallbackMs: number): number {
   const retryAfter = response.headers.get('Retry-After');
@@ -605,11 +605,11 @@ async put<T>(endpoint: string, body?: unknown): Promise<ApiResponse<T>> {
     return this.get(`/books/${encodeURIComponent(id)}/added-by`);
   }
 
-  async getRecentBorrowers(
+  async getCurrentBorrowers(
     id: string,
     signal?: AbortSignal
-  ): Promise<ApiResponse<RecentBorrowersResponse>> {
-    return this.get(`/books/${encodeURIComponent(id)}/recent-borrowers`, {
+  ): Promise<ApiResponse<CurrentBorrowersResponse>> {
+    return this.get(`/books/${encodeURIComponent(id)}/current-borrowers`, {
       signal,
       cache: 'no-store',
     });

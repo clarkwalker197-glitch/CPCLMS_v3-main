@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useDebounce } from "@/lib/useDebounce";
@@ -112,6 +113,14 @@ function isMissingCaseResolved(transaction: { notes?: string | null }): boolean 
 }
 
 export default function RequestsPage() {
+  return (
+    <ProtectedRoute>
+      <RequestsPageContent />
+    </ProtectedRoute>
+  );
+}
+
+function RequestsPageContent() {
   const { user } = useAuth();
   const { notify } = useToast();
   const router = useRouter();

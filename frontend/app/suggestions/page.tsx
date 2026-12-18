@@ -32,6 +32,14 @@ type Suggestion = {
 };
 
 export default function SuggestionsPage() {
+  return (
+    <ProtectedRoute roles={["STUDENT", "FACULTY", "LIBRARIAN"]}>
+      <SuggestionsPageContent />
+    </ProtectedRoute>
+  );
+}
+
+function SuggestionsPageContent() {
   const { user } = useAuth();
   const librarian = user?.role === "LIBRARIAN";
   const [items, setItems] = useState<Suggestion[]>([]);
@@ -110,7 +118,6 @@ export default function SuggestionsPage() {
   };
 
   return (
-    <ProtectedRoute roles={["STUDENT", "FACULTY", "LIBRARIAN"]}>
       <div className="min-h-screen bg-zinc-950 text-zinc-100 lg:flex">
         <Sidebar />
         <main className="min-w-0 flex-1">
@@ -229,6 +236,5 @@ export default function SuggestionsPage() {
           </div>
         </main>
       </div>
-    </ProtectedRoute>
   );
 }

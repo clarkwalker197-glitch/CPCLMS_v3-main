@@ -4,13 +4,13 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
+import { getSafeReturnPath } from '@/lib/auth';
 import { Eye, EyeOff, Loader2, X } from 'lucide-react';
 import { useToast } from '@/components/ToastProvider';
 
 function getPostLoginPath(role?: string, returnTo?: string | null) {
-  if (returnTo?.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('\\')) {
-    return returnTo;
-  }
+  const safeReturnPath = getSafeReturnPath(returnTo);
+  if (safeReturnPath) return safeReturnPath;
   return role === 'LIBRARIAN' ? '/dashboard' : '/student/dashboard';
 }
 
@@ -286,9 +286,16 @@ export default function LoginPage() {
                     type="submit"
                     disabled={submitting}
                     aria-busy={submitting}
-                    className="w-full py-3 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg shadow-blue-600/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:bg-blue-700 shadow-lg shadow-blue-600/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
                   >
-                    {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />Signing in...</> : 'Login'}
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+                        <span>Signing in...</span>
+                      </>
+                    ) : (
+                      "Login"
+                    )}
                   </button>
 
                 </form>

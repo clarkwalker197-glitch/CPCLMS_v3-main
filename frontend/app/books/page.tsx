@@ -4,16 +4,17 @@ import { useState, useEffect, useCallback, useMemo, useRef, type KeyboardEvent a
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { getLoginHref } from "@/lib/auth";
 import api from "@/lib/api";
 import type { ApiResponse } from "@/lib/api";
 import MediaImage from "@/components/MediaImage";
-import { offlineDb } from "@/lib/offline-db";
+import { offlineDb, type CachedBook, type CachedRecord } from "@/lib/offline-db";
 import { searchCachedBooks } from "@/lib/offline-api";
 import { useDebounce } from "@/lib/useDebounce";
 import { BookBorrowModal } from "@/components/BookBorrowModal";
 import { BookDetailsPanel, type BookDetailsBook } from "@/components/BookDetailsPanel";
 import { AddBookModal } from "@/components/AddBookModal";
-import { EditBookModal } from "@/components/EditBookModal";
+import { EditBookModal, type Book as EditableBook } from "@/components/EditBookModal";
 import { FloatingAddButton } from "@/components/FloatingAddButton";
 import MobileBookTypeSelect from "@/components/MobileBookTypeSelect";
 import MobileSearchInput from "@/components/MobileSearchInput";
@@ -21,7 +22,6 @@ import Sidebar from "@/components/Sidebar";
 import HeaderUserActions from "@/components/HeaderUserActions";
 import ResponsiveTable from "@/components/ResponsiveTable";
 import AvailabilitySwitch from "@/components/AvailabilitySwitch";
-import { SuccessNotice } from "@/components/SuccessNotice";
 import { SortHeader, SortSelect, nextSortOrder, type SortOption } from "@/components/SortControls";
 import { BOOK_MAIN_CATEGORIES, categoryDisplayName, categoryIdForDewey, normalizeMainCategoryCode, subcategoriesForMain } from "@/lib/categories";
 import { getPageWindow } from "@/lib/pagination";
@@ -55,25 +55,106 @@ type ReservationOverview = {
   book?: { id: string };
 };
 
-const isPhysicalBookAvailable = (book: any) => {
-  return ['AVAILABLE', 'BORROWED'].includes(book?.status) && Number(book?.availableCopies ?? 0) > 0;
+type CatalogBook = BookDetailsBook & CachedBook & {
+  bookType?: string;
+  categoryId?: string;
+  mainCategory?: string | null;
+  publishYear?: number | string | null;
 };
 
-const isBookCirculationEnabled = (book: any) => {
-  return ['AVAILABLE', 'BORROWED'].includes(book?.status);
+type CatalogCategory = CachedRecord & {
+  name: string;
+  slug?: string;
 };
 
-const isPhysicalBookReservable = (book: any) => {
-  return ['AVAILABLE', 'BORROWED'].includes(book?.status) && Number(book?.availableCopies ?? 0) === 0;
+type BooksPageUser = ReturnType<typeof useAuth>["user"];
+
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  typeof value === "object" && value !== null
+    ? value as Record<string, unknown>
+    : null;
+
+const nullableString = (value: unknown): string | null =>
+  typeof value === "string" ? value : null;
+
+const nullableNumber = (value: unknown): number | null => {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) return Number(value);
+  return null;
+};
+
+const normalizeCatalogBook = (value: unknown): CatalogBook | null => {
+  const record = asRecord(value);
+  if (!record || typeof record.id !== "string") return null;
+  const category = asRecord(record.category);
+  const count = asRecord(record._count);
+  const year = record.publishYear;
+  return {
+    id: record.id,
+    title: typeof record.title === "string" ? record.title : "",
+    author: typeof record.author === "string" ? record.author : "",
+    status: nullableString(record.status),
+    coverImage: nullableString(record.coverImage),
+    availableCopies: nullableNumber(record.availableCopies),
+    copies: nullableNumber(record.copies),
+    isbn: nullableString(record.isbn),
+    publisher: nullableString(record.publisher),
+    edition: nullableString(record.edition),
+    accessionNo: nullableString(record.accessionNo),
+    classificationNumber: nullableString(record.classificationNumber),
+    category: category ? { name: nullableString(category.name) } : null,
+    _count: count && typeof count.borrowTransactions === "number"
+      ? { borrowTransactions: count.borrowTransactions }
+      : undefined,
+    shelf: nullableString(record.shelf),
+    row: nullableString(record.row),
+    categoryId: nullableString(record.categoryId) ?? undefined,
+    mainCategory: nullableString(record.mainCategory),
+    publishYear: typeof year === "number" || typeof year === "string" ? year : null,
+    bookType: "physical",
+  };
+};
+
+const normalizeCatalogCategory = (value: unknown): CatalogCategory | null => {
+  const record = asRecord(value);
+  if (!record || typeof record.id !== "string" || typeof record.name !== "string") return null;
+  return {
+    ...record,
+    id: record.id,
+    name: record.name,
+    slug: typeof record.slug === "string" ? record.slug : undefined,
+  };
+};
+
+const isPhysicalBookAvailable = (book: CatalogBook) => {
+  return ['AVAILABLE', 'BORROWED'].includes(book.status ?? "") && Number(book.availableCopies ?? 0) > 0;
+};
+
+const isBookCirculationEnabled = (book: CatalogBook) => {
+  return ['AVAILABLE', 'BORROWED'].includes(book.status ?? "");
+};
+
+const isPhysicalBookReservable = (book: CatalogBook) => {
+  return ['AVAILABLE', 'BORROWED'].includes(book.status ?? "") && Number(book.availableCopies ?? 0) === 0;
 };
 
 export default function BooksPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  return (
+    <BooksPageContent
+      key={`${user?.id ?? "anonymous"}:${user?.role ?? "none"}`}
+      user={user}
+      authLoading={authLoading}
+    />
+  );
+}
+
+function BooksPageContent({ user, authLoading }: { user: BooksPageUser; authLoading: boolean }) {
   const { notify } = useToast();
   const router = useRouter();
-  const [allBooks, setAllBooks] = useState<any[]>([]);
-  const [allCategories, setAllCategories] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [allBooks, setAllBooks] = useState<CatalogBook[]>([]);
+  const [allCategories, setAllCategories] = useState<CatalogCategory[]>([]);
+  const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -83,14 +164,14 @@ export default function BooksPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [sort, setSort] = useState("title");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-  const [cart, setCart] = useState<any[]>([]);
-  const [cartUserId, setCartUserId] = useState<string | null>(null);
+  const [cart, setCart] = useState<CatalogBook[]>([]);
+  const [cartUserId, setCartUserId] = useState<string | null>(user?.id ?? null);
   const [showBorrowModal, setShowBorrowModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
-  const [selectedBook, setSelectedBook] = useState<any | null>(null);
+  const [selectedBook, setSelectedBook] = useState<EditableBook | null>(null);
   const [detailsBook, setDetailsBook] = useState<BookDetailsBook | null>(null);
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const portalTarget = typeof document === "undefined" ? null : document.body;
   const [requestedBookIds, setRequestedBookIds] = useState<Set<string>>(new Set());
   const [reservedBookIds, setReservedBookIds] = useState<Set<string>>(new Set());
   const [actionsLoadedForUserId, setActionsLoadedForUserId] = useState<string | null>(null);
@@ -107,8 +188,14 @@ export default function BooksPage() {
   const [isDesktop, setIsDesktop] = useState(false);
   const bookListRef = useRef<HTMLDivElement>(null);
 
-  const isLibrarian = user?.role === "LIBRARIAN";
+  const isLibrarian = !authLoading && user?.role === "LIBRARIAN";
+  const isGuest = !authLoading && !user;
   const view = viewPreference ?? "grid";
+
+  const promptLogin = () => {
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    router.push(getLoginHref(returnTo));
+  };
 
   useEffect(() => {
     if (successMsg) notify(successMsg, "success");
@@ -127,19 +214,6 @@ export default function BooksPage() {
   const activeCart = user && cartUserId === user.id ? cart : [];
 
   useEffect(() => {
-    setPortalTarget(document.body);
-  }, []);
-
-  useEffect(() => {
-    setCart([]);
-    setCartUserId(user?.id ?? null);
-    setRequestedBookIds(new Set());
-    setReservedBookIds(new Set());
-    setActionsLoadedForUserId(null);
-    setActionsLookupErrorForUserId(null);
-  }, [user?.id]);
-
-  useEffect(() => {
     const media = window.matchMedia("(min-width: 769px)");
     const updateLayout = () => setIsDesktop(media.matches);
     updateLayout();
@@ -147,12 +221,15 @@ export default function BooksPage() {
     return () => media.removeEventListener("change", updateLayout);
   }, []);
 
+  const userId = user?.id;
+  const userRole = user?.role;
+
   useEffect(() => {
-    if (!user || user.role === "LIBRARIAN") return;
+    if (!userId || userRole === "LIBRARIAN") return;
     let active = true;
     void offlineDb.syncQueue
       .where("userId")
-      .equals(user.id)
+      .equals(userId)
       .filter((request) => request.type === "BORROW_REQUEST" && request.status === "QUEUED")
       .toArray()
       .then((requests) => {
@@ -168,26 +245,31 @@ export default function BooksPage() {
     return () => {
       active = false;
     };
-  }, [user?.id, user?.role]);
+  }, [userId, userRole]);
 
   const loadData = useCallback(async () => {
     const requestId = ++requestSequence.current;
-    setLoading(true);
-    setError("");
     try {
       const cachedBooks = await offlineDb.books.toArray();
-      const cachedCategories = await offlineDb.categories.toArray();
+      if (requestId !== requestSequence.current) return;
+      setLoading(true);
+      setError("");
+      const cachedCategories = (await offlineDb.categories.toArray())
+        .map(normalizeCatalogCategory)
+        .filter((category): category is CatalogCategory => category !== null);
       if (requestId !== requestSequence.current) return;
       setAllCategories(cachedCategories);
       if (cachedBooks.length) {
-        setAllBooks(cachedBooks.map((book) => ({ ...book, bookType: "physical" })));
+        setAllBooks(cachedBooks
+          .map((book) => normalizeCatalogBook({ ...book, bookType: "physical" }))
+          .filter((book): book is CatalogBook => book !== null));
         setLoading(false);
       }
       const cachedSync = await offlineDb.meta.get("booksLastSyncedAt");
       if (requestId !== requestSequence.current) return;
       setCatalogUpdatedAt(typeof cachedSync?.value === "number" ? cachedSync.value : null);
       if (cachedCategories.length) {
-        setCategories(cachedCategories.filter((category) => String(category.slug || "").startsWith("dewey-")));
+        setCategories(cachedCategories.filter((category) => category.slug?.startsWith("dewey-")));
       }
 
       if (!navigator.onLine) {
@@ -244,8 +326,10 @@ export default function BooksPage() {
       const catalog = [
         ...(firstResponse.data || []),
         ...remainingPages.flatMap((response) => response.data || []),
-      ];
-      setAllBooks(catalog.map((book) => ({ ...book, bookType: "physical" })));
+      ]
+        .map(normalizeCatalogBook)
+        .filter((book): book is CatalogBook => book !== null);
+      setAllBooks(catalog);
       setShowingCachedCatalog(false);
       await offlineDb.books.bulkPut(catalog);
       if (requestId !== requestSequence.current) return;
@@ -257,7 +341,9 @@ export default function BooksPage() {
         const cachedBooks = await offlineDb.books.toArray();
         if (requestId !== requestSequence.current) return;
         if (cachedBooks.length) {
-          setAllBooks(cachedBooks.map((book) => ({ ...book, bookType: "physical" })));
+          setAllBooks(cachedBooks
+            .map((book) => normalizeCatalogBook({ ...book, bookType: "physical" }))
+            .filter((book): book is CatalogBook => book !== null));
           setShowingCachedCatalog(true);
         } else {
           setError("Unable to load the catalog. Connect once to download the catalog.");
@@ -268,14 +354,20 @@ export default function BooksPage() {
     }
   }, []);
 
+  const retryActionsCheck = useCallback(() => {
+    setActionsLoadedForUserId(null);
+    setActionsLookupErrorForUserId(null);
+    setActionsLookupRetryKey((current) => current + 1);
+  }, []);
+
   useEffect(() => {
     const refreshCatalogWhenOnline = () => {
-      setActionsLookupRetryKey((current) => current + 1);
+      retryActionsCheck();
       void loadData();
     };
     window.addEventListener("online", refreshCatalogWhenOnline);
     return () => window.removeEventListener("online", refreshCatalogWhenOnline);
-  }, [loadData]);
+  }, [loadData, retryActionsCheck]);
 
   const filteredBooks = useMemo(() => {
     const categoryParams: Record<string, string> = {};
@@ -308,17 +400,15 @@ export default function BooksPage() {
   const totalBooks = filteredBooks.length;
 
   useEffect(() => {
-    loadData();
+    void Promise.resolve().then(loadData);
   }, [loadData]);
 
   useEffect(() => {
-    if (!user || user.role === "LIBRARIAN" || !navigator.onLine) {
+    if (!userId || userRole === "LIBRARIAN" || !navigator.onLine) {
       return;
     }
 
     let active = true;
-    setActionsLoadedForUserId(null);
-    setActionsLookupErrorForUserId(null);
     const getAllPages = async <T,>(
       fetchPage: (page: number) => Promise<ApiResponse<T[]>>
     ): Promise<T[]> => {
@@ -343,7 +433,7 @@ export default function BooksPage() {
     ])
       .then(([pendingRequests, activeReservations, approvedReservations]) => {
         if (!active) return;
-        setActionsLoadedForUserId(user.id);
+      setActionsLoadedForUserId(userId);
         setActionsLookupErrorForUserId(null);
         setRequestedBookIds(new Set(pendingRequests
           .flatMap((request) => request.books || [])
@@ -356,7 +446,7 @@ export default function BooksPage() {
       })
       .catch((caught: unknown) => {
         if (active) {
-          setActionsLookupErrorForUserId(user.id);
+          setActionsLookupErrorForUserId(userId);
           setDetailsError(caught instanceof Error
             ? caught.message
             : "Could not check your existing requests and reservations.");
@@ -366,16 +456,19 @@ export default function BooksPage() {
     return () => {
       active = false;
     };
-  }, [actionsLookupRetryKey, user?.id, user?.role]);
+  }, [actionsLookupRetryKey, userId, userRole]);
 
   useEffect(() => {
     if (!navigator.onLine) return;
     api.getCategories().then(async (response) => {
       if (!response.success || !response.data) return;
-      const deweyCategories = response.data.filter((category: any) => category.slug?.startsWith("dewey-"));
+      const categoryRecords = response.data
+        .map(normalizeCatalogCategory)
+        .filter((category): category is CatalogCategory => category !== null);
+      const deweyCategories = categoryRecords.filter((category) => category.slug?.startsWith("dewey-"));
       setCategories(deweyCategories);
-      setAllCategories(response.data);
-      await offlineDb.categories.bulkPut(response.data);
+      setAllCategories(categoryRecords);
+      await offlineDb.categories.bulkPut(categoryRecords);
     });
   }, []);
 
@@ -489,12 +582,29 @@ export default function BooksPage() {
     loadData();
   };
 
-  const handleEdit = (book: any) => {
-    setSelectedBook(book);
+  const handleEdit = (book: CatalogBook) => {
+    setSelectedBook({
+      id: book.id,
+      isbn: book.isbn ?? "",
+      accessionNo: book.accessionNo ?? "",
+      title: book.title,
+      author: book.author,
+      publisher: book.publisher ?? undefined,
+      publishYear: nullableNumber(book.publishYear) ?? undefined,
+      edition: book.edition ?? undefined,
+      categoryId: book.categoryId,
+      mainCategory: book.mainCategory ?? undefined,
+      classificationNumber: book.classificationNumber ?? undefined,
+      coverImage: book.coverImage ?? undefined,
+      shelf: book.shelf ?? undefined,
+      row: book.row ?? undefined,
+      copies: book.copies ?? undefined,
+      availableCopies: book.availableCopies ?? undefined,
+    });
     setShowEditModal(true);
   };
 
-  const handleToggleAvailability = async (book: any, available: boolean) => {
+  const handleToggleAvailability = async (book: CatalogBook, available: boolean) => {
     if (togglingStatusId) return;
     const previousStatus = book.status;
     const previousAvailableCopies = book.availableCopies;
@@ -560,7 +670,7 @@ export default function BooksPage() {
     </div>
   );
 
-  const openDetailsFromCard = (event: ReactKeyboardEvent<HTMLElement>, book: any) => {
+  const openDetailsFromCard = (event: ReactKeyboardEvent<HTMLElement>, book: CatalogBook) => {
     if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
     event.preventDefault();
     openBookDetails(book);
@@ -573,10 +683,10 @@ export default function BooksPage() {
     setMainCategoryFilter("");
     setCurrentPage(1);
   };
-  const typeBadge = (book: any) => book.bookType === "ebook"
+  const typeBadge = (book: CatalogBook) => book.bookType === "ebook"
     ? "bg-violet-500/15 text-violet-300"
     : "bg-cyan-500/15 text-cyan-300";
-  const typeLabel = (book: any) => book.bookType === "ebook" ? "eBook" : "Physical";
+  const typeLabel = (book: CatalogBook) => book.bookType === "ebook" ? "eBook" : "Physical";
   const sortOptions: SortOption[] = [
     { sort: "title", order: "asc", label: "Title A–Z" },
     { sort: "title", order: "desc", label: "Title Z–A" },
@@ -604,10 +714,6 @@ export default function BooksPage() {
       <Sidebar />
       <div className="flex-1 min-w-0">
         <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 ${!isLibrarian && activeCart.length > 0 ? "pb-[calc(14rem+min(env(safe-area-inset-bottom),2rem))] lg:pb-44" : "pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-8"}`}>
-          <SuccessNotice
-            message={successMsg}
-            tone={successMsg === "Book marked as not available" ? "warning" : "success"}
-          />
           {error && (
             <div role="alert" className="cpc-feedback-error mb-4 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400">
               {error}
@@ -766,7 +872,7 @@ export default function BooksPage() {
           {!loading && view === "grid" && filteredBooks.length > 0 && (
             <>
               <div ref={bookListRef} className="cpc-stagger-list grid grid-cols-2 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {paginatedBooks.map((book: any) => (
+                {paginatedBooks.map((book) => (
                   <div
                     key={book.id}
                     role="button"
@@ -822,41 +928,48 @@ export default function BooksPage() {
                                 !lookupFailed
                               );
                               const selected = inCart(book.id);
-                              const actionLabel = lookupFailed
+                              const actionLabel = !available && !reservable
+                                ? "Unavailable"
+                                : authLoading
+                                  ? "Checking session..."
+                                  : isGuest
+                                    ? "Log in to borrow"
+                                    : lookupFailed
                                 ? "Retry request check"
-                                : !available && !reservable
-                                  ? "Unavailable"
-                                : checking
-                                ? "Checking requests..."
-                                : alreadyRequested
-                                  ? "Request already sent"
-                                  : available
-                                    ? selected
-                                      ? "Remove from Borrow Request"
-                                      : "Add to Borrow Request"
-                                    : alreadyReserved
-                                      ? "Already reserved"
-                                      : reservationLoading
-                                        ? "Reserving..."
-                                        : "Reserve";
-                              const disabled = lookupFailed
-                                ? false
-                                : checking || alreadyRequested || (!available && !reservable) || (available
-                                  ? !selected && activeCart.length >= MAX_BOOKS_PER_TRANSACTION
-                                  : !reservable || alreadyReserved || reservationLoading);
+                                  : checking
+                                    ? "Checking requests..."
+                                    : alreadyRequested
+                                      ? "Request already sent"
+                                      : available
+                                        ? selected
+                                          ? "Remove from Borrow Request"
+                                          : "Add to Borrow Request"
+                                        : alreadyReserved
+                                          ? "Already reserved"
+                                          : reservationLoading
+                                            ? "Reserving..."
+                                            : "Reserve";
+                              const disabled = authLoading || (isGuest
+                                ? !available && !reservable
+                                : lookupFailed
+                                  ? false
+                                  : checking || alreadyRequested || (!available && !reservable) || (available
+                                    ? !selected && activeCart.length >= MAX_BOOKS_PER_TRANSACTION
+                                    : !reservable || alreadyReserved || reservationLoading));
                               return (
                                 <>
                                   <button
                                     type="button"
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      if (lookupFailed) setActionsLookupRetryKey((current) => current + 1);
+                                      if (isGuest) promptLogin();
+                                      else if (lookupFailed) retryActionsCheck();
                                       else if (available) handleBorrowBook(book);
                                       else if (reservable) void handleReserveBook(book);
                                     }}
                                     disabled={disabled}
                                     className={`cpc-borrow-action min-h-11 min-w-0 whitespace-normal break-words rounded-lg px-1.5 py-1 text-[11px] font-semibold leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                                      available
+                                      available || (isGuest && reservable)
                                         ? "bg-blue-600 text-white hover:bg-blue-700 disabled:bg-zinc-800 disabled:text-zinc-500"
                                         : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
                                     }`}
@@ -902,7 +1015,7 @@ export default function BooksPage() {
                     </tr>
                   </thead>
                   <tbody className="cpc-stagger-list">
-                    {paginatedBooks.map((book: any) => (
+                    {paginatedBooks.map((book) => (
                       <tr
                         key={book.id}
                         tabIndex={0}
@@ -980,7 +1093,7 @@ export default function BooksPage() {
                 </div>
               </div>
               <ResponsiveTable mobile={
-                paginatedBooks.map((book: any) => (
+                paginatedBooks.map((book) => (
                   <article
                     key={book.id}
                     role="button"
@@ -1176,11 +1289,14 @@ export default function BooksPage() {
                 actionsLookupErrorForUserId === user.id
               )}
               loadingReservation={reservationLoading}
+              authLoading={authLoading}
+              isGuest={isGuest}
               error={detailsError}
               onClose={() => setDetailsBook(null)}
+              onLogin={promptLogin}
               onBorrow={() => handleBorrowBook(detailsBook)}
               onReserve={() => { void handleReserveBook(detailsBook); }}
-              onRetryActionsCheck={() => setActionsLookupRetryKey((current) => current + 1)}
+              onRetryActionsCheck={retryActionsCheck}
             />
           )}
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { useAuth } from "@/lib/auth-context";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import api from "@/lib/api";
 import Sidebar from "@/components/Sidebar";
 import HeaderUserActions from "@/components/HeaderUserActions";
@@ -11,6 +12,14 @@ import { offlineDb } from "@/lib/offline-db";
 import { useTimedMessage } from "@/lib/useTimedMessage";
 
 export default function ReservationsPage() {
+  return (
+    <ProtectedRoute>
+      <ReservationsPageContent />
+    </ProtectedRoute>
+  );
+}
+
+function ReservationsPageContent() {
   const { user } = useAuth();
   const [reservations, setReservations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

@@ -38,11 +38,11 @@ export const getBookAddedBy = asyncHandler(async (req: AuthenticatedRequest, res
 });
 
 /**
- * GET /api/books/:id/recent-borrowers
+ * GET /api/books/:id/current-borrowers
  */
-export const getRecentBorrowers = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-  const recentBorrowers = await bookService.getRecentBorrowers(req.params.id);
-  sendSuccess(res, recentBorrowers);
+export const getCurrentBorrowers = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const currentBorrowers = await bookService.getCurrentBorrowers(req.params.id);
+  sendSuccess(res, currentBorrowers);
 });
 
 /**

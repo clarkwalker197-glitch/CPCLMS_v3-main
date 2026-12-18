@@ -2,6 +2,7 @@
 
   import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import Sidebar from "@/components/Sidebar";
 import HeaderUserActions from "@/components/HeaderUserActions";
 import { SuccessNotice } from "@/components/SuccessNotice";
@@ -70,6 +71,14 @@ const DEFAULT_LIBRARY_INFO: LibraryInfo = {
 };
 
 export default function PoliciesPage() {
+  return (
+    <ProtectedRoute roles={["STUDENT", "FACULTY", "LIBRARIAN"]}>
+      <PoliciesPageContent />
+    </ProtectedRoute>
+  );
+}
+
+function PoliciesPageContent() {
   const { user } = useAuth();
   const [libraryInfo, setLibraryInfo] = useState<LibraryInfo | null>(null);
   const [isEditing, setIsEditing] = useState(false);

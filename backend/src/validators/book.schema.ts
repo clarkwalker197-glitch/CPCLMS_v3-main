@@ -46,7 +46,7 @@ const imageUrlSchema = z.string().trim().refine((value) => {
   }
 }, 'Cover image must be an HTTP or HTTPS URL');
 
-export const recentBorrowersParamsSchema = z.object({
+export const currentBorrowersParamsSchema = z.object({
   params: z.object({
     id: z.string()
       .trim()

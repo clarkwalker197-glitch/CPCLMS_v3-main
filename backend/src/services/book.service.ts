@@ -126,31 +126,55 @@ export class BookService {
     return { addedByName: book.addedByName };
   }
 
-  async getRecentBorrowers(bookId: string) {
-    const [borrowers, totalCount] = await Promise.all([
-      prisma.borrowTransaction.findMany({
-        where: { bookId },
-        select: {
-          id: true,
-          borrowDate: true,
-          dueDate: true,
-          status: true,
-          user: {
-            select: {
-              firstName: true,
-              lastName: true,
-              suffix: true,
-              avatar: true,
-            },
-          },
-        },
-        orderBy: [{ borrowDate: 'desc' }, { id: 'desc' }],
-        take: 5,
-      }),
-      prisma.borrowTransaction.count({ where: { bookId } }),
-    ]);
+  async getCurrentBorrowers(bookId: string) {
+    const borrowers = await prisma.$queryRaw<Array<{
+      id: string;
+      memberId: string | null;
+      dueDate: Date | null;
+      status: 'ACTIVE' | 'OVERDUE';
+      totalCount: number;
+      userId: string | null;
+      firstName: string | null;
+      lastName: string | null;
+      suffix: string | null;
+      avatar: string | null;
+    }>>`
+      SELECT
+        bt.id,
+        bt.user_id AS "memberId",
+        bt.due_date AS "dueDate",
+        bt.status::text AS status,
+        COUNT(*) OVER()::int AS "totalCount",
+        u.id AS "userId",
+        u.first_name AS "firstName",
+        u.last_name AS "lastName",
+        u.suffix,
+        u.avatar
+      FROM borrow_transactions bt
+      LEFT JOIN users u ON u.id = bt.user_id
+      WHERE bt.book_id = ${bookId}
+        AND bt.status IN ('ACTIVE', 'OVERDUE')
+        AND bt.return_date IS NULL
+      ORDER BY bt.due_date ASC NULLS LAST, bt.id ASC
+      LIMIT 10
+    `;
 
-    return { borrowers, totalCount };
+    return {
+      totalCount: borrowers[0]?.totalCount ?? 0,
+      borrowers: borrowers.map((borrower) => ({
+        id: borrower.id,
+        memberId: borrower.memberId,
+        dueDate: borrower.dueDate,
+        status: borrower.status,
+        user: borrower.userId ? {
+          id: borrower.userId,
+          firstName: borrower.firstName ?? '',
+          lastName: borrower.lastName ?? '',
+          suffix: borrower.suffix,
+          avatar: borrower.avatar,
+        } : null,
+      })),
+    };
   }
 
   /**

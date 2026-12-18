@@ -5,7 +5,7 @@ import { BookOpen, X } from "lucide-react";
 import MediaImage from "@/components/MediaImage";
 import { ModalLayer } from "@/components/ModalLayer";
 import { getSidePanelAnimationDurationMs } from "@/components/BookFormSidePanel";
-import { RecentBorrowers } from "@/components/RecentBorrowers";
+import { CurrentBorrowers } from "@/components/CurrentBorrowers";
 import api from "@/lib/api";
 
 export type BookDetailsBook = {
@@ -38,8 +38,11 @@ type BookDetailsPanelProps = {
   loadingExistingActions: boolean;
   actionsLookupFailed: boolean;
   loadingReservation: boolean;
+  authLoading: boolean;
+  isGuest: boolean;
   error: string;
   onClose: () => void;
+  onLogin: () => void;
   onBorrow: () => void;
   onReserve: () => void;
   onRetryActionsCheck: () => void;
@@ -56,8 +59,11 @@ export function BookDetailsPanel({
   loadingExistingActions,
   actionsLookupFailed,
   loadingReservation,
+  authLoading,
+  isGuest,
   error,
   onClose,
+  onLogin,
   onBorrow,
   onReserve,
   onRetryActionsCheck,
@@ -80,26 +86,32 @@ export function BookDetailsPanel({
   const isReservable = isCirculating && availableCopies === 0;
   const borrowDisabled = !isAvailable || loadingExistingActions || alreadyRequested || (!inCart && cartLimitReached);
   const reserveDisabled = !isReservable || alreadyReserved || loadingExistingActions || loadingReservation;
-  const actionLabel = actionsLookupFailed
+  const actionLabel = !hasAvailableCopies && !isReservable
+    ? "Unavailable"
+    : authLoading
+      ? "Checking session..."
+      : isGuest
+        ? "Log in to borrow"
+        : actionsLookupFailed
     ? "Retry request check"
-    : !hasAvailableCopies && !isReservable
-      ? "Unavailable"
-    : loadingExistingActions
-    ? "Checking requests..."
-    : alreadyRequested
-      ? "Request already sent"
-      : hasAvailableCopies
-        ? inCart
-          ? "Remove from Borrow Request"
-          : "Add to Borrow Request"
-        : loadingReservation
-          ? "Reserving..."
-          : alreadyReserved
-            ? "Already reserved"
-            : "Reserve";
-  const actionDisabled = actionsLookupFailed
-    ? false
-    : loadingExistingActions || alreadyRequested || (hasAvailableCopies ? borrowDisabled : reserveDisabled);
+          : loadingExistingActions
+            ? "Checking requests..."
+            : alreadyRequested
+              ? "Request already sent"
+              : hasAvailableCopies
+                ? inCart
+                  ? "Remove from Borrow Request"
+                  : "Add to Borrow Request"
+                : loadingReservation
+                  ? "Reserving..."
+                  : alreadyReserved
+                    ? "Already reserved"
+                    : "Reserve";
+  const actionDisabled = authLoading || (isGuest
+    ? !hasAvailableCopies && !isReservable
+    : actionsLookupFailed
+      ? false
+      : loadingExistingActions || alreadyRequested || (hasAvailableCopies ? borrowDisabled : reserveDisabled));
 
   const handleClose = useCallback(() => {
     if (isClosing) return;
@@ -224,7 +236,7 @@ export function BookDetailsPanel({
               {book.accessionNo && <Detail label="Accession number" value={book.accessionNo} />}
               {book.classificationNumber && <Detail label="Dewey number" value={book.classificationNumber} />}
               <Detail label="Category" value={book.category?.name || "General"} />
-              {isLibrarian && (
+              {isLibrarian && !authLoading && (
                 <Detail
                   label="Added by"
                   value={addedByLoading ? "Loading…" : addedByError ? "Unable to load" : addedByName || "Not recorded"}
@@ -237,9 +249,9 @@ export function BookDetailsPanel({
               {book._count && <Detail label="Times Borrowed" value={String(book._count.borrowTransactions)} />}
             </dl>
 
-            {isLibrarian && <RecentBorrowers bookId={book.id} />}
+            {isLibrarian && !authLoading && <CurrentBorrowers bookId={book.id} />}
 
-            {isLibrarian && addedByError && (
+            {isLibrarian && !authLoading && addedByError && (
               <p role="alert" className="mt-3 text-sm text-red-300">{addedByError}</p>
             )}
 
@@ -254,9 +266,11 @@ export function BookDetailsPanel({
             <footer className="shrink-0 border-t border-zinc-800 bg-zinc-950 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
-                onClick={actionsLookupFailed
-                  ? onRetryActionsCheck
-                  : hasAvailableCopies ? onBorrow : isReservable ? onReserve : undefined}
+                onClick={isGuest
+                  ? onLogin
+                  : actionsLookupFailed
+                    ? onRetryActionsCheck
+                    : hasAvailableCopies ? onBorrow : isReservable ? onReserve : undefined}
                 disabled={actionDisabled}
                 className={`cpc-borrow-action min-h-11 w-full rounded-xl px-3 py-2.5 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   hasAvailableCopies

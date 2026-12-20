@@ -17,6 +17,44 @@ export type CurrentBorrowersResponse = {
   totalCount: number;
 };
 
+export type BorrowedBooksLoan = {
+  id: string;
+  bookId: string | null;
+  book: {
+    title: string;
+    author: string | null;
+    accessionNo: string | null;
+    coverImage: string | null;
+  } | null;
+  bookDeleted: boolean;
+  memberId: string | null;
+  member: {
+    name: string;
+    type: string | null;
+    avatar: string | null;
+  } | null;
+  borrowedAt: string | null;
+  dueDate: string | null;
+  status: "BORROWED" | "DUE_SOON" | "DUE_TODAY" | "OVERDUE";
+  daysOverdue: number;
+};
+
+export type BorrowedBooksResponse = {
+  loans: BorrowedBooksLoan[];
+  summary: {
+    totalBorrowed: number;
+    dueSoon: number;
+    overdue: number;
+    dueToday: number;
+  };
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+  };
+};
+
 export type BorrowerStatus = {
   label: string;
   className: string;

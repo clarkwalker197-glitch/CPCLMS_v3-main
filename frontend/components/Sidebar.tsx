@@ -59,6 +59,7 @@ const navItems: SidebarNavItem[] = [
       { href: "/ebooks", label: "E-Books", icon: BookOpenText },
     ],
   },
+  { href: "/books/borrowed", label: "Borrowed Books", icon: BookMarked, librarianOnly: true },
   { href: "/members", label: "Members", icon: Users },
   { href: "/requests", label: "Requests", icon: ClipboardList },
   { href: "/reservations", label: "Reservations", icon: BookOpenText },
@@ -267,8 +268,9 @@ export default function Sidebar({ showCopyright = true }: { showCopyright?: bool
 
         if (hasChildren) {
           const isOpen = !!openMenus[item.label];
-          const childActive = item.children.some(
-            (c) => pathname === c.href || pathname.startsWith(c.href + "/")
+          const children = item.children;
+          const childActive = children.some(
+            (c) => c.href === "/books" ? pathname === c.href : pathname === c.href || pathname.startsWith(c.href + "/")
           );
           return (
             <div key={item.label}>
@@ -294,9 +296,11 @@ export default function Sidebar({ showCopyright = true }: { showCopyright?: bool
               </button>
               {isOpen && !isCollapsed && (
                 <div className="mt-1 mb-1 ml-4 pl-3 border-l border-zinc-800 space-y-0.5">
-                  {item.children.map((child) => {
+                  {children.map((child) => {
                     const ChildIcon = child.icon;
-                    const isChildActive = pathname === child.href || pathname.startsWith(child.href + "/");
+                    const isChildActive = child.href === "/books"
+                      ? pathname === child.href
+                      : pathname === child.href || pathname.startsWith(child.href + "/");
                     const childClassName = `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${isChildActive ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`;
                     if (!isOnline && ["/books", "/ebooks"].includes(child.href)) {
                       return (
@@ -461,11 +465,11 @@ export default function Sidebar({ showCopyright = true }: { showCopyright?: bool
           onClick={() => setMoreOpen(true)}
           aria-expanded={moreOpen}
           aria-controls="mobile-more-menu"
-          className={`relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[10px] font-medium leading-3 transition-colors ${moreOpen || ["/analytics", "/members", "/archive", "/activities", "/policies", "/faq", "/suggestions", "/acquisition-requests"].some((href) => pathname === href || pathname.startsWith(href + "/")) ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}
+          className={`relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[10px] font-medium leading-3 transition-colors ${moreOpen || ["/analytics", "/members", "/archive", "/activities", "/books/borrowed", "/policies", "/faq", "/suggestions", "/acquisition-requests"].some((href) => pathname === href || pathname.startsWith(href + "/")) ? "bg-blue-600 text-white shadow-lg shadow-blue-600/30" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}
         >
           <MoreHorizontal className="h-5 w-5 shrink-0" />
           <span className="w-full whitespace-nowrap text-center">More</span>
-          {!moreOpen && ["/analytics", "/members", "/archive", "/activities", "/policies", "/faq", "/suggestions", "/acquisition-requests"].some((href) => pathname === href || pathname.startsWith(href + "/")) && (
+          {!moreOpen && ["/analytics", "/members", "/archive", "/activities", "/books/borrowed", "/policies", "/faq", "/suggestions", "/acquisition-requests"].some((href) => pathname === href || pathname.startsWith(href + "/")) && (
             <span className="absolute right-2 top-1 h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true" />
           )}
         </button>
@@ -512,6 +516,7 @@ export default function Sidebar({ showCopyright = true }: { showCopyright?: bool
                     { href: "/members", label: "Members", icon: Users },
                     { href: "/archive", label: "Archive", icon: Archive },
                     { href: "/activities", label: "Activity Logs", icon: ScrollText },
+                    { href: "/books/borrowed", label: "Borrowed Books", icon: BookMarked },
                     { href: "/policies", label: "Policies", icon: Shield },
                     { href: "/faq", label: "FAQ Manager", icon: HelpCircle },
                     { href: "/suggestions", label: "Suggestions Inbox", icon: MessageSquare },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
@@ -45,6 +45,12 @@ const PAGE_SIZE = 20;
 const CATALOG_PAGE_SIZE = 100;
 const MAX_BOOKS_PER_TRANSACTION = 3;
 const MAX_LIMIT_MESSAGE = "You can only borrow a maximum of 3 books per transaction.";
+const subscribeToBookSearch = (onChange: () => void) => {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+};
+const getBookSearchSnapshot = () => new URLSearchParams(window.location.search).get("bookId") || "";
+const getServerBookSearchSnapshot = () => "";
 
 type BookRequestOverview = {
   books?: Array<{ id: string; status?: string }>;
@@ -171,6 +177,14 @@ function BooksPageContent({ user, authLoading }: { user: BooksPageUser; authLoad
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedBook, setSelectedBook] = useState<EditableBook | null>(null);
   const [detailsBook, setDetailsBook] = useState<BookDetailsBook | null>(null);
+  const [dismissedLinkedBookId, setDismissedLinkedBookId] = useState("");
+  const linkedBookId = useSyncExternalStore(
+    subscribeToBookSearch,
+    getBookSearchSnapshot,
+    getServerBookSearchSnapshot
+  );
+  const linkedDetailsBook = linkedBookId ? allBooks.find((book) => book.id === linkedBookId) ?? null : null;
+  const activeDetailsBook = detailsBook || (linkedBookId !== dismissedLinkedBookId ? linkedDetailsBook : null);
   const portalTarget = typeof document === "undefined" ? null : document.body;
   const [requestedBookIds, setRequestedBookIds] = useState<Set<string>>(new Set());
   const [reservedBookIds, setReservedBookIds] = useState<Set<string>>(new Set());
@@ -477,6 +491,15 @@ function BooksPageContent({ user, authLoading }: { user: BooksPageUser; authLoad
   const openBookDetails = (book: BookDetailsBook) => {
     setDetailsError(borrowRequestError?.bookIds.has(book.id) ? borrowRequestError.message : "");
     setDetailsBook(book);
+  };
+
+  const closeBookDetails = () => {
+    setDetailsBook(null);
+    setDismissedLinkedBookId(linkedBookId);
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("bookId")) return;
+    url.searchParams.delete("bookId");
+    router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
   };
 
   const handleBorrowBook = (book: BookDetailsBook) => {
@@ -1268,14 +1291,14 @@ function BooksPageContent({ user, authLoading }: { user: BooksPageUser; authLoad
             <FloatingAddButton label="Add Book" onClick={() => setShowAddModal(true)} />
           )}
 
-          {detailsBook && (
+          {activeDetailsBook && (
             <BookDetailsPanel
-              book={detailsBook}
-              isAvailable={isPhysicalBookAvailable(detailsBook)}
+              book={activeDetailsBook}
+              isAvailable={isPhysicalBookAvailable(activeDetailsBook)}
               isLibrarian={isLibrarian}
-              inCart={inCart(detailsBook.id)}
-              alreadyRequested={actionsLoadedForUserId === user?.id && requestedBookIds.has(detailsBook.id)}
-              alreadyReserved={actionsLoadedForUserId === user?.id && reservedBookIds.has(detailsBook.id)}
+              inCart={inCart(activeDetailsBook.id)}
+              alreadyRequested={actionsLoadedForUserId === user?.id && requestedBookIds.has(activeDetailsBook.id)}
+              alreadyReserved={actionsLoadedForUserId === user?.id && reservedBookIds.has(activeDetailsBook.id)}
               cartLimitReached={activeCart.length >= MAX_BOOKS_PER_TRANSACTION}
               loadingExistingActions={Boolean(
                 user &&
@@ -1292,10 +1315,10 @@ function BooksPageContent({ user, authLoading }: { user: BooksPageUser; authLoad
               authLoading={authLoading}
               isGuest={isGuest}
               error={detailsError}
-              onClose={() => setDetailsBook(null)}
+              onClose={closeBookDetails}
               onLogin={promptLogin}
-              onBorrow={() => handleBorrowBook(detailsBook)}
-              onReserve={() => { void handleReserveBook(detailsBook); }}
+              onBorrow={() => handleBorrowBook(activeDetailsBook)}
+              onReserve={() => { void handleReserveBook(activeDetailsBook); }}
               onRetryActionsCheck={retryActionsCheck}
             />
           )}

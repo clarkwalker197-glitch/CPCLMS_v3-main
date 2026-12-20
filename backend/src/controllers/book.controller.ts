@@ -8,6 +8,7 @@ import { asyncHandler } from '../utils/asyncHandler';
 import { sendSuccess } from '../utils/helpers';
 import { storeCoverImage, tryDeleteNewCoverImage, tryDeleteUnreferencedCoverImage } from '../services/cover-image-storage.service';
 import { AuthenticatedRequest } from '../types';
+import { borrowedBooksQuerySchema } from '../validators/book.schema';
 
 // ============================================================
 // Physical Books
@@ -19,6 +20,15 @@ import { AuthenticatedRequest } from '../types';
 export const listBooks = asyncHandler(async (req: Request, res: Response) => {
   const { books, meta } = await bookService.listBooks(req.query as Record<string, unknown>);
   sendSuccess(res, books, undefined, 200, meta);
+});
+
+/**
+ * GET /api/books/borrowed
+ */
+export const listCurrentlyBorrowedBooks = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const { query } = borrowedBooksQuerySchema.parse({ query: req.query });
+  const result = await bookService.listCurrentlyBorrowedBooks(query);
+  sendSuccess(res, result);
 });
 
 /**

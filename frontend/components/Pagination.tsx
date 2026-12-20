@@ -10,6 +10,8 @@ type PaginationProps = {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   siblingCount?: number;
+  itemLabel?: string;
+  pageSizeOptions?: number[];
 };
 
 const PAGE_SIZE_OPTIONS = [10, 15, 25, 50, 100];
@@ -23,6 +25,8 @@ export default function Pagination({
   onPageChange,
   onPageSizeChange,
   siblingCount = 1,
+  itemLabel = "logs",
+  pageSizeOptions = PAGE_SIZE_OPTIONS,
 }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const page = Math.min(totalPages, Math.max(1, currentPage));
@@ -46,7 +50,7 @@ export default function Pagination({
     >
       <p className="shrink-0 whitespace-nowrap text-sm text-zinc-500">
         Showing <span className="text-zinc-300">{firstItem}–{lastItem}</span> of{" "}
-        <span className="text-zinc-300">{totalItems}</span> logs
+        <span className="text-zinc-300">{totalItems}</span> {itemLabel}
       </p>
 
       <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 sm:justify-end">
@@ -129,7 +133,7 @@ export default function Pagination({
             className="h-9 rounded-lg border border-zinc-800 bg-zinc-900 px-2 text-sm text-zinc-200 outline-none transition-colors focus:border-blue-500"
             aria-label="Rows per page"
           >
-            {PAGE_SIZE_OPTIONS.map((size) => (
+            {pageSizeOptions.map((size) => (
               <option key={size} value={size}>
                 {size}
               </option>

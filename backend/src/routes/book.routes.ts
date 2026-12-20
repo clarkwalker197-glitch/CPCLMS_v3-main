@@ -7,12 +7,19 @@ import { bookController } from '../controllers';
 import { authenticate, authorize } from '../middlewares/auth';
 import { validate } from '../middlewares/validate';
 import { uploadBookCover } from '../middlewares/upload';
-import { createBookSchema, updateBookSchema, createCategorySchema, currentBorrowersParamsSchema } from '../validators/book.schema';
+import { borrowedBooksQuerySchema, createBookSchema, updateBookSchema, createCategorySchema, currentBorrowersParamsSchema } from '../validators/book.schema';
 
 const router = Router();
 
 // Physical Books
 router.get('/', bookController.listBooks);
+router.get(
+  '/borrowed',
+  authenticate,
+  authorize('LIBRARIAN'),
+  validate(borrowedBooksQuerySchema),
+  bookController.listCurrentlyBorrowedBooks
+);
 router.get(
   '/:id/current-borrowers',
   authenticate,

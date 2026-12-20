@@ -341,6 +341,7 @@ model BorrowTransaction {
   @@index([bookId])
   @@index([bookId, borrowDate], map: "borrow_transactions_book_id_borrow_date_idx")
   @@index([bookId, status, returnDate], map: "borrow_transactions_book_id_status_return_date_idx")
+  @@index([status, returnDate, dueDate], map: "borrow_transactions_status_return_due_date_idx")
   @@index([status])
   @@index([dueDate])
   @@index([borrowDate])

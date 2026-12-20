@@ -56,6 +56,16 @@ export const currentBorrowersParamsSchema = z.object({
   }),
 });
 
+export const borrowedBooksQuerySchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
+    search: z.string().trim().max(120).default(''),
+    status: z.enum(['all', 'borrowed', 'dueSoon', 'dueToday', 'overdue']).default('all'),
+    sort: z.enum(['dueEarliest', 'dueLatest', 'borrowerAz', 'bookTitleAz']).default('dueEarliest'),
+  }).strict(),
+});
+
 export const createBookSchema = z.object({
   body: z.object({
     isbn: isbnSchema,

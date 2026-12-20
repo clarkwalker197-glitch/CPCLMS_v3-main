@@ -106,7 +106,6 @@ export default function Sidebar({ showCopyright = true }: { showCopyright?: bool
     // Auto-open parent if a child route is active on first render
     const booksActive =
       pathname === "/books" ||
-      pathname.startsWith("/books/") ||
       pathname === "/ebooks" ||
       pathname.startsWith("/ebooks/");
     return { Books: booksActive };
@@ -267,7 +266,11 @@ export default function Sidebar({ showCopyright = true }: { showCopyright?: bool
         const hasChildren = "children" in item;
 
         if (hasChildren) {
-          const isOpen = !!openMenus[item.label];
+          const isBorrowedBooksPage =
+            pathname === "/books/borrowed" || pathname.startsWith("/books/borrowed/");
+          const isOpen = item.label === "Books" && isBorrowedBooksPage
+            ? false
+            : !!openMenus[item.label];
           const children = item.children;
           const childActive = children.some(
             (c) => c.href === "/books" ? pathname === c.href : pathname === c.href || pathname.startsWith(c.href + "/")
